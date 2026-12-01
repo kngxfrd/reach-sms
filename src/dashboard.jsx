@@ -224,23 +224,12 @@ export function Dashboard({ token, onSignOut }) {
         </main>
       </div>
 
-      <nav className="tabbar" aria-label="Quick navigation">
-        <TabButton icon={LayoutDashboard} label="Home" active={active === 'Dashboard' && !modal} onClick={() => selectPage('Dashboard')} />
-        <TabButton icon={Send} label="Campaigns" active={active === 'Campaigns' && !modal} onClick={() => selectPage('Campaigns')} />
-        <button className="tabbar-fab" onClick={() => openComposer()} aria-label="New campaign"><Plus size={24} /></button>
-        <TabButton icon={Users} label="Contacts" active={active === 'Contacts' && !modal} onClick={() => selectPage('Contacts')} />
-        <TabButton icon={Menu} label="More" active={navOpen} onClick={() => setNavOpen(true)} />
-      </nav>
-
       <Toast notice={notice} onClose={closeNotice} key={notice?.id} />
       {confirmDialog}
     </div>
   );
 }
 
-function TabButton({ icon: Icon, label, active, onClick }) {
-  return <button className={active ? 'tabbar-item is-active' : 'tabbar-item'} onClick={onClick} aria-current={active ? 'page' : undefined}><Icon size={20} /><span>{label}</span></button>;
-}
 
 function NotificationMenu({ open, setOpen, notifications, hasUnread, onSelect }) {
   const ref = useDismiss(open, useCallback(() => setOpen(false), [setOpen]));
