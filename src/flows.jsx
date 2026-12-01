@@ -128,7 +128,7 @@ export function CampaignComposer({ wallet, contacts, senders = [], draft, onClos
           <section className="form-card">
             <div className="form-card-head"><span className="form-step">3</span><div><h2>Message</h2><p>Keep it short and clear. Every 120 characters is one credit per recipient.</p></div></div>
             <label className="field"><span className="sr-only">Message</span>
-              <textarea className="message-input" value={message} maxLength={SEGMENT_LENGTH * MAX_SEGMENTS} onChange={(event) => setMessage(event.target.value)} placeholder="Hi Ama, your order is ready for pickup at our Osu branch." rows={6} />
+              <textarea className="message-input" value={message} maxLength={SEGMENT_LENGTH * MAX_SEGMENTS} onChange={(event) => setMessage(event.target.value)} placeholder="WEEKEND SALE: 20% off everything at our Osu branch this Saturday only. Show this SMS at checkout." rows={6} />
             </label>
             <div className="counter">
               <div className="counter-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, segmentFill)}%` }} /></div>
@@ -234,7 +234,7 @@ export function SenderForm({ onClose, onSave }) {
             ))}
           </div>
         </fieldset>
-        <label className="field"><span>Sample message</span><textarea required rows={4} maxLength={500} value={form.sampleMessage} onChange={(event) => update('sampleMessage', event.target.value)} placeholder="e.g. Hello from AdjoaBakes. Your order #1042 is ready for pickup." /><small className="field-hint">A real example of what you will send helps approval go faster.</small></label>
+        <label className="field"><span>Sample message</span><textarea required rows={4} maxLength={500} value={form.sampleMessage} onChange={(event) => update('sampleMessage', event.target.value)} placeholder="e.g. AdjoaBakes: Buy any 2 meat pies, get 1 free today only at our Osu shop." /><small className="field-hint">A real example of what you will send helps approval go faster.</small></label>
         <label className="field"><span>Notes <em>Optional</em></span><textarea rows={3} maxLength={500} value={form.notes} onChange={(event) => update('notes', event.target.value)} placeholder="Anything else the reviewer should know" /></label>
         <div className="form-actions">
           <button className="btn btn-secondary" type="button" onClick={onClose}>Cancel</button>

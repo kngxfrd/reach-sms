@@ -9,7 +9,7 @@ const BUNDLES = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000
 const FEATURED_PLANS = [
   { name: 'Starter', credits: 100, price: 3, text: 'A quick update to a small customer list.', cta: 'Start with Starter' },
   { name: 'Growth', credits: 500, price: 15, text: 'Regular campaigns for a growing team.', cta: 'Choose Growth', featured: true },
-  { name: 'Scale', credits: 1000, price: 30, text: 'Launches, reminders and larger audiences.', cta: 'Choose Scale' },
+  { name: 'Scale', credits: 1000, price: 30, text: 'Launches, flash sales and larger audiences.', cta: 'Choose Scale' },
 ];
 const FAQS = [
   ['How do credits work?', 'One credit covers up to 120 characters for one recipient. A longer message uses one more credit for every additional 120-character segment.'],
@@ -88,11 +88,11 @@ export function Landing({ onAuth }) {
         <ColdEmailCrowdHero
           brand="reach"
           nav={null}
-          kicker="Bulk SMS for Ghana"
-          titleStart="Text messages"
-          titleMid="that"
-          titleEnd="get replies."
-          lead="Reminders, offers and updates that land on every phone your customers carry. Import contacts, pay GHS 0.03 per SMS, and send from your own sender name."
+          kicker="Bulk SMS marketing for Ghana"
+          titleStart="Reach thousands"
+          titleMid="of customers with just"
+          titleEnd="one click."
+          lead="Send promotions, campaigns and business announcements to your whole customer list at once. Import contacts, pay GHS 0.03 per SMS, and send from your own sender name."
           primaryLabel={<>Start for free <ArrowRight size={17} /></>}
           secondaryLabel="See pricing"
           secondaryHref="#pricing"
@@ -140,9 +140,9 @@ export function Landing({ onAuth }) {
               <article className="feature feature-wide">
                 <div className="feature-copy"><span className="step-icon"><MessageSquare size={20} /></span><h3>A composer that thinks about segments</h3><p>Write once, preview it the way your customer will see it, and save unfinished campaigns as drafts to pick up later.</p></div>
                 <div className="composer-mock" aria-hidden="true">
-                  <div className="composer-mock-head"><span>To: 248 contacts</span><span className="pill pill-success"><i />OsuDental</span></div>
-                  <p>Hi Ama, your cleaning is tomorrow at 10:00. Reply 1 to confirm or 2 to reschedule.</p>
-                  <div className="composer-mock-foot"><span>84 / 120 characters</span><strong>248 credits · GHS 7.44</strong></div>
+                  <div className="composer-mock-head"><span>To: 2,400 contacts</span><span className="pill pill-success"><i />AdjoaStyles</span></div>
+                  <p>WEEKEND SALE: 20% off all shoes at Adjoa Styles, Osu. Show this SMS at checkout.</p>
+                  <div className="composer-mock-foot"><span>80 / 120 characters</span><strong>2,400 credits · GHS 72.00</strong></div>
                 </div>
               </article>
               <article className="feature"><span className="step-icon"><BadgeCheck size={20} /></span><h3>Your brand as the sender</h3><p>Register a sender ID and stay recognisable the moment a message lands.</p></article>

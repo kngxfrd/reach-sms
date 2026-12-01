@@ -2,21 +2,17 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AlertTriangle, Check, Info, Moon, Sun, X } from 'lucide-react';
 import { FAILED_STATUSES } from '../lib/api.js';
 
-/* ---------- Theme: follows the system until the person picks one ---------- */
+/* ---------- Theme: light by default; the person's own choice is remembered ---------- */
 const THEME_KEY = 'reach_theme';
 const themeListeners = new Set();
-const readTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+const readTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 const storedTheme = () => { try { const value = localStorage.getItem(THEME_KEY); return value === 'light' || value === 'dark' ? value : null; } catch { return null; } };
 const applyTheme = (theme) => {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f9f4' : '#0f1411');
   themeListeners.forEach((listener) => listener());
 };
-if (typeof window !== 'undefined') {
-  const media = window.matchMedia('(prefers-color-scheme: light)');
-  applyTheme(storedTheme() || (media.matches ? 'light' : 'dark'));
-  media.addEventListener?.('change', (event) => { if (!storedTheme()) applyTheme(event.matches ? 'light' : 'dark'); });
-}
+if (typeof window !== 'undefined') applyTheme(storedTheme() || 'light');
 
 export function useTheme() {
   const theme = useSyncExternalStore((listener) => { themeListeners.add(listener); return () => themeListeners.delete(listener); }, readTheme);

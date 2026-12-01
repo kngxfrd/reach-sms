@@ -1,5 +1,5 @@
-/* Signal-led hero: a crowd walks past, a signal pops over one person, a first
-   line is typed, a message flies along an arc, and the reply comes back.
+/* Campaign hero: a crowd walks past, a campaign pops over one person, the SMS
+   is typed, it flies along an arc, lands, and the delivery report comes back.
    Adapted from the 21st.dev "cold-email-crowd-hero" (Open Peeps crowd + canvas
    beams) for reach: props for copy and actions, a responsive layout, a nav
    slot, lucide icons instead of hosted logos, and a dark theme that follows
@@ -12,14 +12,19 @@ import { MessageSquareText } from "lucide-react";
 const ASSET = (id: string) => `https://wbarljqnwyapytycfglm.supabase.co/storage/v1/object/public/canvas_assets/c5b084d7-d978-4942-8775-19c92226e9c1/${id}.svg`;
 const PEEPS = ["381d6479-f5b5-49ca-82f3-474c87c62996", "9df39fca-20db-4273-bf7e-488d04a13321", "3c8ee64a-67b3-4a2c-84d5-c665c725e7c5", "3ccafa92-f479-4885-a6fb-0af92993b7f6", "735686b6-9bd5-4ab1-9fe6-59c50b5e2eb0", "3f775475-8920-4f55-b7c1-16bf192a0b1f", "b56ceaf5-7fb3-40a2-bb1a-d41c547c71ca", "4bd0452d-b321-4488-b57a-0c52dc73ceb1", "5d3553c5-a46f-4238-bcb5-02ff60b0f907", "6669baf9-e6d8-476b-abd4-e3d52517aee8", "2a2fffcb-9e4e-4610-a2ec-c2c334e29001", "742a5c0b-c77f-4ab3-96eb-dbca387f5ff8", "da0b3073-d6fd-46d2-a1f6-747fbfedf2b1", "d9738cd5-9685-47c4-9eab-e004c4d83776", "706557e0-8408-4b07-bcab-2968cf4c493e", "45a054f3-181d-4746-983d-12be5078e2f0", "38ab3806-883c-4868-9198-a1db96941d06", "6a165ed6-e6e5-4695-9aff-bd2cd51c4b1e", "c5d7e55b-3899-4297-8632-a5f6a186ac05", "25b3470e-e046-42f5-9b36-591d37e72d28"].map(ASSET);
 
+/* tag/signal: the campaign shown over a person · lab/line: the SMS being written ·
+   rtag/reply: the delivery status shown once it lands (field names kept from the original) */
 export type Reach = { tag: string; tc: "caution" | "route" | "plain"; signal: string; lab: string; line: string; rtag: string; rc: "caution" | "route" | "plain"; reply: string };
 
-/* Fictional businesses: SMS moments a reach customer would actually send */
+/* Fictional businesses sending the bulk SMS reach is built for: promotions,
+   campaigns, offers and business announcements. One-way, no reply needed. */
 const DEFAULT_DATA: Reach[] = [
-  { tag: "Booking", tc: "caution", signal: "Ama has a cleaning tomorrow at 10:00", lab: "SMS · Reminder", line: "Hi Ama, see you tomorrow at 10:00 —", rtag: "Confirmed", rc: "route", reply: "1 — I’ll be there, thank you!" },
-  { tag: "Order", tc: "route", signal: "Kwame’s order #1042 is ready", lab: "SMS · Update", line: "Your order is ready at our Osu branch —", rtag: "Question", rc: "plain", reply: "Can my brother pick it up for me?" },
-  { tag: "Renewal", tc: "caution", signal: "Efua’s gym membership renews Friday", lab: "SMS · Renewal", line: "Thanks for training with us this year —", rtag: "Renewed", rc: "route", reply: "Please renew me for 3 more months" },
-  { tag: "Offer", tc: "caution", signal: "Weekend sobolo offer to 1,204 contacts", lab: "SMS · Campaign", line: "10% off every order before noon —", rtag: "Interested", rc: "route", reply: "Do you deliver to Tema?" },
+  { tag: "Promo", tc: "caution", signal: "Weekend sale · 2,400 shoppers", lab: "SMS · Promotion", line: "WEEKEND SALE: 20% off all shoes at Adjoa Styles —", rtag: "Delivered", rc: "route", reply: "Sale SMS sent to 2,400 phones" },
+  { tag: "Campaign", tc: "route", signal: "New branch launch · 5,000 contacts", lab: "SMS · Campaign", line: "Our new Osu branch opens this Saturday —", rtag: "Delivered", rc: "route", reply: "Launch campaign delivered" },
+  { tag: "Offer", tc: "caution", signal: "Buy 2, get 1 free · 1,200 customers", lab: "SMS · Offer", line: "Buy any 2 meat pies, get 1 free today only —", rtag: "Delivered", rc: "route", reply: "Offer landed before lunch" },
+  { tag: "Business", tc: "plain", signal: "New opening hours · all customers", lab: "SMS · Announcement", line: "From Monday we open at 7am, Mon–Sat —", rtag: "Delivered", rc: "route", reply: "Announcement sent to every customer" },
+  { tag: "Flash sale", tc: "caution", signal: "3-hour flash sale · 3,500 subscribers", lab: "SMS · Marketing", line: "FLASH SALE: 50% off phone accessories until 3pm —", rtag: "Delivered", rc: "route", reply: "3,500 subscribers reached" },
+  { tag: "Event", tc: "route", signal: "Easter fun fair · 1,800 members", lab: "SMS · Event promo", line: "Join us this Easter Monday at Labadi Beach —", rtag: "Delivered", rc: "route", reply: "Event invite delivered" },
 ];
 
 const CSS = `
@@ -52,7 +57,7 @@ const CSS = `
 .rch .hero{position:absolute;z-index:6;left:0;right:0;top:clamp(88px,12vh,124px);padding:0 20px;text-align:center}
 .rch .kick{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
 .rch .kick i{width:6px;height:6px;border-radius:50%;background:var(--route);box-shadow:0 0 0 4px rgba(var(--ac),.16)}
-.rch h1{margin:16px auto 0;max-width:15ch;font-family:"Source Serif 4",ui-serif,Georgia,serif;font-size:clamp(38px,6vw,72px);line-height:1.06;letter-spacing:-.03em;font-weight:400;text-wrap:balance}
+.rch h1{margin:16px auto 0;max-width:18ch;font-family:"Source Serif 4",ui-serif,Georgia,serif;font-size:clamp(38px,6vw,72px);line-height:1.06;letter-spacing:-.03em;font-weight:400;text-wrap:balance}
 .rch h1 .w{display:inline-block}
 .rch h1 em{font-style:italic;color:var(--route)}
 .rch .ph{position:relative;white-space:nowrap;isolation:isolate}
@@ -127,10 +132,10 @@ export function ColdEmailCrowdHero({
   data = DEFAULT_DATA,
   className = "",
   nav,
-  kicker = "Signal-led outbound",
-  titleStart = "Cold emails",
-  titleMid = "that",
-  titleEnd = "get replies.",
+  kicker = "Bulk SMS marketing",
+  titleStart = "Reach thousands",
+  titleMid = "of customers with just",
+  titleEnd = "one click.",
   lead,
   primaryLabel = "Start free",
   secondaryLabel = "See how it works",
@@ -220,7 +225,7 @@ export function ColdEmailCrowdHero({
     };
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
     const flip = (s: any) => {
-      const d = s.d, set = () => { s.box.className = "tbox reply"; s.box.innerHTML = `<span class="tg ${d.rc}">${esc(d.rtag)}</span><span>“${esc(d.reply)}”</span>`; };
+      const d = s.d, set = () => { s.box.className = "tbox reply"; s.box.innerHTML = `<span class="tg ${d.rc}">✓ ${esc(d.rtag)}</span><span>${esc(d.reply)}</span>`; };
       if (A) A(s.box, { rotateX: [0, 90] }, { duration: 0.14, ease: "easeIn" }).then(() => { set(); A(s.box, { rotateX: [-90, 0] }, { type: "spring", stiffness: 480, damping: 20 }); });
       else set();
     };
@@ -259,7 +264,7 @@ export function ColdEmailCrowdHero({
         const R = p.w * 0.27, k = Math.min(1, a / 0.5), e = 1 - Math.pow(1 - k, 3);
         g.save(); g.translate(hx, hy); g.rotate(now * 1.2); g.globalAlpha = 0.9 * k; g.lineWidth = 2; g.setLineDash([R * 0.5, R * 0.285]); g.beginPath(); g.arc(0, 0, R * (2.2 - 1.2 * e), 0, 6.2832); g.stroke(); g.restore();
       }
-      if (a < 6.2) { /* the thread: dashed while aiming, solid while the reply comes back */
+      if (a < 6.2) { /* the thread: dashed while aiming, solid while the delivery report comes back */
         g.save(); g.lineWidth = 1.2;
         if (a < 3.75) { g.globalAlpha = 0.55; g.setLineDash([3, 6]); g.lineDashOffset = -now * 24; seg(0, Math.min(1, a / 0.6), 28); }
         else { g.globalAlpha = 0.35 * Math.min(1, (6.2 - a) / 0.4); seg(0, 1, 28); }
@@ -276,7 +281,7 @@ export function ColdEmailCrowdHero({
         for (let i = 0; i < 10; i++) { const an = (i / 10) * 6.2832 + s.t0, r0 = p.w * 0.3 + e * p.w * 0.22, r1 = r0 + 12 * (1 - k); g.beginPath(); g.moveTo(hx + Math.cos(an) * r0, hy + Math.sin(an) * r0); g.lineTo(hx + Math.cos(an) * r1, hy + Math.sin(an) * r1); g.stroke(); }
         g.restore();
       }
-      if (a >= 5.3 && a < 6) { /* the reply travels back */
+      if (a >= 5.3 && a < 6) { /* the delivery report travels back */
         const u = 1 - ease((a - 5.3) / 0.7); g.save();
         for (let i = 0; i < 8; i++) { const u0 = u + (0.22 * i) / 8, u1 = u + (0.22 * (i + 1)) / 8; if (u0 >= 1) break; g.globalAlpha = (1 - i / 8) * 0.7; g.lineWidth = 3 * (1 - i / 10); seg(u0, Math.min(1, u1), 3); }
         const q = B(u); g.globalAlpha = 1; g.shadowColor = al(0.8); g.shadowBlur = 12; g.fillStyle = COL(); g.beginPath(); g.arc(q[0], q[1], 6, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.fillStyle = "#fff"; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 6.2832); g.fill(); g.restore();

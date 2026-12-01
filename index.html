@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f5f9f4" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <meta name="description" content="Reach is simple, reliable bulk SMS for businesses in Ghana. Import contacts, buy credits at GHS 0.03 per SMS, and send from your own sender ID." />
     <meta property="og:title" content="reach — Bulk SMS for businesses in Ghana" />
     <meta property="og:description" content="Send useful messages. Build real reach. GHS 0.03 per SMS, no monthly fees." />
@@ -13,7 +13,7 @@
       (function () {
         var theme;
         try { theme = localStorage.getItem('reach_theme'); } catch (e) {}
-        if (theme !== 'light' && theme !== 'dark') theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        if (theme !== 'light' && theme !== 'dark') theme = 'light';
         document.documentElement.dataset.theme = theme;
         document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f5f9f4' : '#0f1411');
       })();
