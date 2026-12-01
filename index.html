@@ -3,17 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#120d1a" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#f5f9f4" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Reach is simple, reliable bulk SMS for businesses in Ghana. Import contacts, buy credits at GHS 0.03 per SMS, and send from your own sender ID." />
     <meta property="og:title" content="reach — Bulk SMS for businesses in Ghana" />
     <meta property="og:description" content="Send useful messages. Build real reach. GHS 0.03 per SMS, no monthly fees." />
     <meta property="og:type" content="website" />
+    <script>
+      (function () {
+        var theme;
+        try { theme = localStorage.getItem('reach_theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f5f9f4' : '#0f1411');
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Geist:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap" />
     <title>reach — Bulk SMS for businesses in Ghana</title>
   </head>
   <body>

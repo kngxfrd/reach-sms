@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Menu, MessageSquare, Send, ShieldCheck, Users, WalletCards, X } from 'lucide-react';
 import { api, formatGhs, formatNumber, PRICE_PER_CREDIT } from './lib/api.js';
-import { Brand, ReachMark } from './components/ui.jsx';
+import { Brand, ReachMark, ThemeToggle } from './components/ui.jsx';
+import { ColdEmailCrowdHero } from '@/components/ui/cold-email-crowd-hero';
 
 /* Bundles mirror the plans seeded by the server. */
 const BUNDLES = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
@@ -9,11 +10,6 @@ const FEATURED_PLANS = [
   { name: 'Starter', credits: 100, price: 3, text: 'A quick update to a small customer list.', cta: 'Start with Starter' },
   { name: 'Growth', credits: 500, price: 15, text: 'Regular campaigns for a growing team.', cta: 'Choose Growth', featured: true },
   { name: 'Scale', credits: 1000, price: 30, text: 'Launches, reminders and larger audiences.', cta: 'Choose Scale' },
-];
-const PHONE_MESSAGES = [
-  { sender: 'OsuDental', time: 'now', text: 'Hi Ama, your cleaning is tomorrow at 10:00. Reply 1 to confirm or 2 to reschedule.' },
-  { sender: 'AdjoaBakes', time: '2m ago', text: 'Fresh meat pies and sobolo today only. 10% off every order before noon.' },
-  { sender: 'LabadiFit', time: '14m ago', text: 'Your membership renews on Friday. Thank you for training with us this year.' },
 ];
 const FAQS = [
   ['How do credits work?', 'One credit covers up to 120 characters for one recipient. A longer message uses one more credit for every additional 120-character segment.'],
@@ -58,7 +54,7 @@ export function Landing({ onAuth }) {
   return (
     <div className="landing" id="top">
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className={scrolled || menuOpen ? 'site-nav is-scrolled' : 'site-nav'}>
+      <header className={scrolled || menuOpen ? 'site-nav site-nav-overlay is-scrolled' : 'site-nav site-nav-overlay'}>
         <div className="site-nav-inner">
           <a href="#top" className="brand-link" aria-label="reach home"><Brand /></a>
           <nav className="site-links" aria-label="Primary">
@@ -71,6 +67,7 @@ export function Landing({ onAuth }) {
           <div className="site-actions">
             <button className="btn btn-ghost hide-sm" onClick={() => openAuth('signin')}>Sign in</button>
             <button className="btn btn-primary btn-sm" onClick={() => openAuth('signup')}>Get started</button>
+            <ThemeToggle />
             <button className="icon-btn site-menu-toggle" onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
           </div>
         </div>
@@ -88,26 +85,19 @@ export function Landing({ onAuth }) {
       </header>
 
       <main id="main">
-        <section className="hero">
-          <div className="hero-glow" aria-hidden="true" />
-          <div className="container hero-grid">
-            <div className="hero-copy">
-              <p className="hero-kicker"><span className="dot-live" aria-hidden="true" />Bulk SMS for businesses in Ghana</p>
-              <h1>Send useful messages. Build real reach.</h1>
-              <p className="hero-lede">Reminders, offers and updates that land on every phone your customers carry. Import contacts, buy credits as you need them, and send from your own sender name.</p>
-              <div className="hero-cta">
-                <button className="btn btn-primary btn-lg" onClick={() => openAuth('signup')}>Start for free <ArrowRight size={18} /></button>
-                <a className="btn btn-secondary btn-lg" href="#pricing">See pricing</a>
-              </div>
-              <ul className="hero-proof">
-                <li><ShieldCheck size={16} />Consent-first sending</li>
-                <li><WalletCards size={16} />GHS 0.03 per SMS</li>
-                <li><Lock size={16} />Secure Paystack checkout</li>
-              </ul>
-            </div>
-            <HeroPhone />
-          </div>
-        </section>
+        <ColdEmailCrowdHero
+          brand="reach"
+          nav={null}
+          kicker="Bulk SMS for Ghana"
+          titleStart="Text messages"
+          titleMid="that"
+          titleEnd="get replies."
+          lead="Reminders, offers and updates that land on every phone your customers carry. Import contacts, pay GHS 0.03 per SMS, and send from your own sender name."
+          primaryLabel={<>Start for free <ArrowRight size={17} /></>}
+          secondaryLabel="See pricing"
+          secondaryHref="#pricing"
+          onPrimary={() => openAuth('signup')}
+        />
 
         <section className="facts" aria-label="Reach at a glance">
           <div className="container facts-grid">
@@ -217,8 +207,7 @@ export function Landing({ onAuth }) {
         <section className="section">
           <div className="container">
             <div className="cta-panel">
-              <div className="cta-glow" aria-hidden="true" />
-              <ReachMark size={52} />
+              <ReachMark size={44} />
               <h2>Make your next message count.</h2>
               <p>Start with a free workspace and add credits only when you are ready to send.</p>
               <button className="btn btn-light btn-lg" onClick={() => openAuth('signup')}>Create your workspace <ArrowRight size={18} /></button>
@@ -267,35 +256,6 @@ function SectionHeading({ title, text, align = 'center' }) {
   return <div className={`section-heading align-${align}`}><h2>{title}</h2>{text && <p>{text}</p>}</div>;
 }
 
-function HeroPhone() {
-  const now = new Date();
-  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  return (
-    <div className="hero-visual" aria-label="A phone lock screen receiving SMS messages sent with Reach" role="img">
-      <div className="phone">
-        <div className="phone-screen">
-          <div className="phone-island" />
-          <div className="phone-clock"><span>{date}</span><strong>{time}</strong></div>
-          <div className="phone-stack">
-            {PHONE_MESSAGES.map((item, index) => (
-              <div className="phone-note" key={item.sender} style={{ '--i': index }}>
-                <span className="phone-note-icon"><MessageSquare size={14} /></span>
-                <div>
-                  <div className="phone-note-head"><strong>{item.sender}</strong><span>{item.time}</span></div>
-                  <p>{item.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="float-card float-delivered"><span className="float-icon"><Check size={14} /></span><div><strong>Campaign delivered</strong><span>248 recipients</span></div></div>
-      <div className="float-card float-credits"><span>Wallet</span><strong>4,752 credits</strong></div>
-    </div>
-  );
-}
-
 function CostCalculator({ onStart }) {
   const [recipients, setRecipients] = useState(500);
   const [segments, setSegments] = useState(1);
@@ -339,7 +299,7 @@ export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit }) {
       <div className="auth-form-side">
         <header className="auth-header">
           <button className="brand-link" onClick={onClose} aria-label="Back to reach home"><Brand /></button>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}><X size={16} /> Close</button>
+          <div className="auth-header-actions"><ThemeToggle /><button className="btn btn-ghost btn-sm" onClick={onClose}><X size={16} /> Close</button></div>
         </header>
         <div className="auth-body">
           <h1 id="auth-title">{signup ? 'Create your reach account' : 'Welcome back'}</h1>
@@ -361,7 +321,6 @@ export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit }) {
         <p className="auth-legal">Protected by encrypted passwords and workspace-scoped data.</p>
       </div>
       <aside className="auth-showcase" aria-hidden="true">
-        <div className="hero-glow" />
         <div className="auth-showcase-inner">
           <p className="auth-quote">One credit. One recipient. <span>GHS 0.03.</span></p>
           <ul className="check-list">
@@ -397,7 +356,6 @@ export function PaymentCallback({ token, reference, onSignIn }) {
   }[status];
   return (
     <div className="callback-page">
-      <div className="hero-glow" aria-hidden="true" />
       <section className="callback-card">
         <Brand />
         <div className={`callback-state is-${status}`}>

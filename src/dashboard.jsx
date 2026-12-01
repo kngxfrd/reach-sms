@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, BadgeCheck, Bell, CalendarClock, Check, CheckCircle2, ChevronRight, Circle, FileText, LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Send, ShieldCheck, Trash2, Upload, Users, WalletCards, X, XCircle } from 'lucide-react';
 import { api, FAILED_STATUSES, formatGhs, formatNumber, isApprovedSender, PRICE_PER_CREDIT } from './lib/api.js';
-import { Avatar, Brand, EmptyState, StatusPill, Toast, useConfirm, useDismiss } from './components/ui.jsx';
+import { Avatar, Brand, EmptyState, StatusPill, ThemeToggle, Toast, useConfirm, useDismiss } from './components/ui.jsx';
 import { CampaignComposer, ContactForm, SenderForm } from './flows.jsx';
 
 const PAGES = [
@@ -187,7 +187,7 @@ export function Dashboard({ token, onSignOut }) {
       <div className="app-main">
         <header className="topbar">
           <button className="icon-btn topbar-menu" aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}><Menu size={20} /></button>
-          <span className="topbar-brand"><Brand size={28} /></span>
+          <span className="topbar-brand"><Brand /></span>
           <div className="topbar-title">
             <span className="topbar-crumb">{user?.name || 'Workspace'}</span>
             <ChevronRight size={14} className="topbar-sep" aria-hidden="true" />
@@ -198,6 +198,7 @@ export function Dashboard({ token, onSignOut }) {
               <WalletCards size={15} /><span>{formatNumber(wallet.credits)}<em> credits</em></span>
             </button>
             <button className="btn btn-primary btn-sm topbar-buy" onClick={() => selectPage('Usage & billing')}><Plus size={15} /> Buy credits</button>
+            <ThemeToggle />
             <NotificationMenu open={notificationsOpen} setOpen={setNotificationsOpen} notifications={notifications} hasUnread={hasUnread} onSelect={(item) => { setNotificationsOpen(false); notify(item.text, item.tone === 'danger' ? 'error' : 'info'); }} />
           </div>
         </header>

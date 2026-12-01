@@ -1,17 +1,48 @@
-import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, Info, X } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AlertTriangle, Check, Info, Moon, Sun, X } from 'lucide-react';
 import { FAILED_STATUSES } from '../lib/api.js';
 
-export function ReachMark({ size = 32 }) {
+/* ---------- Theme: follows the system until the person picks one ---------- */
+const THEME_KEY = 'reach_theme';
+const themeListeners = new Set();
+const readTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+const storedTheme = () => { try { const value = localStorage.getItem(THEME_KEY); return value === 'light' || value === 'dark' ? value : null; } catch { return null; } };
+const applyTheme = (theme) => {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f9f4' : '#0f1411');
+  themeListeners.forEach((listener) => listener());
+};
+if (typeof window !== 'undefined') {
+  const media = window.matchMedia('(prefers-color-scheme: light)');
+  applyTheme(storedTheme() || (media.matches ? 'light' : 'dark'));
+  media.addEventListener?.('change', (event) => { if (!storedTheme()) applyTheme(event.matches ? 'light' : 'dark'); });
+}
+
+export function useTheme() {
+  const theme = useSyncExternalStore((listener) => { themeListeners.add(listener); return () => themeListeners.delete(listener); }, readTheme);
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode: still switch for this visit */ }
+    applyTheme(next);
+  };
+  return [theme, toggle];
+}
+
+export function ThemeToggle() {
+  const [theme, toggle] = useTheme();
+  const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  return <button type="button" className="icon-btn theme-toggle" onClick={toggle} aria-label={label} title={label}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>;
+}
+
+/* ---------- Brand ---------- */
+export function ReachMark({ size = 24 }) {
   return (
-    <span className="reach-mark" style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 331 284" fill="none">
-        <g stroke="currentColor" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="24,243 114,155 165,205 295,72" />
-          <polyline points="228,66 302,66 302,140" />
-        </g>
-      </svg>
-    </span>
+    <svg className="reach-mark" width={size} height={size * 0.86} viewBox="0 0 331 284" fill="none" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="38" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="24,243 114,155 165,205 295,72" />
+        <polyline points="228,66 302,66 302,140" />
+      </g>
+    </svg>
   );
 }
 
