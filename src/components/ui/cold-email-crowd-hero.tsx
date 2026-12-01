@@ -51,7 +51,7 @@ const CSS = `
 .rch .brand{display:inline-flex;align-items:center;gap:8px;font-size:21px;font-weight:700;letter-spacing:-.02em}
 .rch .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--hair);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font:inherit;font-size:14.5px;font-weight:500;cursor:pointer;transition:background .2s,transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
 .rch .btn:hover{background:var(--glass-h)}
-.rch .btn.pri{border-color:transparent;background:var(--btn-pri);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px -10px rgba(var(--ac),.75)}
+.rch .btn.pri{border-color:transparent;background:var(--btn-pri);color:#fff;box-shadow:none}
 .rch .btn.pri:hover{background:var(--btn-pri-h);transform:translateY(-1px)}
 .rch .btn:focus-visible{outline:2px solid var(--route);outline-offset:2px}
 .rch .hero{position:absolute;z-index:6;left:0;right:0;top:clamp(88px,12vh,124px);padding:0 20px;text-align:center}

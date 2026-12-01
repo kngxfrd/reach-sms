@@ -196,7 +196,7 @@ button:disabled { cursor: not-allowed; }
 .btn-sm { --h: 32px; padding: 0 12px; font-size: 13px; }
 .btn-lg { --h: 46px; padding: 0 22px; font-size: 15px; font-weight: 600; border-radius: 12px; }
 .btn-block { width: 100%; }
-.btn-primary { color: var(--on-accent); background: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 10px 24px -12px rgba(var(--accent-rgb), .75); }
+.btn-primary { color: var(--on-accent); background: var(--accent); }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 .btn-secondary { color: var(--text); background: var(--secondary); border-color: var(--line-2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .btn-secondary:hover:not(:disabled) { background: var(--secondary-hover); }
@@ -846,7 +846,7 @@ input[type='range'] { width: 100%; height: 20px; margin: 0; cursor: pointer; acc
   .tabbar-item svg { width: 19px; height: 19px; }
   .tabbar-item.is-active { color: var(--text); }
   .tabbar-item.is-active svg { color: var(--violet-text); }
-  .tabbar-fab { justify-self: center; display: grid; place-items: center; width: 46px; height: 46px; margin-top: -18px; border-radius: 14px; background: var(--accent); color: #fff; box-shadow: 0 0 0 5px var(--bg), var(--shadow-md); }
+  .tabbar-fab { justify-self: center; display: grid; place-items: center; width: 46px; height: 46px; margin-top: -18px; border-radius: 14px; background: var(--accent); color: #fff; box-shadow: 0 0 0 5px var(--bg); }
   .tabbar-fab svg { width: 22px; height: 22px; }
   .tabbar-fab:active { transform: scale(.96); }
   .toast { left: 12px; right: 12px; bottom: calc(var(--tabbar-h) + 12px + var(--safe-b)); max-width: none; }
@@ -896,8 +896,7 @@ input[type='range'] { width: 100%; height: 20px; margin: 0; cursor: pointer; acc
   .step h3 { margin-top: 2px; }
   .feature-grid { grid-template-columns: 1fr; }
   .feature-wide { grid-column: auto; grid-template-columns: 1fr; }
-  .footer-grid { grid-template-columns: 1fr 1fr; }
-  .footer-bottom { flex-direction: column; }
+  .site-footer { display: none; }
 }
 
 @media (max-width: 420px) {
