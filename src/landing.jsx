@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Menu, MessageSquare, Send, ShieldCheck, Users, WalletCards, X } from 'lucide-react';
 import { api, formatGhs, formatNumber, PRICE_PER_CREDIT } from './lib/api.js';
-import { Brand, ReachMark, ThemeToggle } from './components/ui.jsx';
+import { Brand, ReachMark, ThemeToggle, useFocusTrap } from './components/ui.jsx';
 import { ColdEmailCrowdHero } from '@/components/ui/cold-email-crowd-hero';
 
 /* Bundles mirror the plans seeded by the server. */
@@ -223,20 +223,20 @@ export function Landing({ onAuth }) {
             <p>Simple, honest SMS campaigns for teams reaching customers across Ghana.</p>
           </div>
           <nav className="footer-col" aria-label="Product">
-            <h4>Product</h4>
+            <h2>Product</h2>
             <a href="#how">How it works</a>
             <a href="#product">Cost calculator</a>
             <a href="#pricing">Pricing</a>
           </nav>
           <nav className="footer-col" aria-label="Company">
-            <h4>Trust</h4>
+            <h2>Trust</h2>
             <a href="#security">Security</a>
             <a href="#faq">FAQ</a>
             <a href="#top">Privacy</a>
             <a href="#top">Terms</a>
           </nav>
           <div className="footer-col">
-            <h4>Get started</h4>
+            <h2>Get started</h2>
             <button onClick={() => openAuth('signin')}>Sign in</button>
             <button onClick={() => openAuth('signup')}>Create account</button>
           </div>
@@ -289,13 +289,14 @@ function CostCalculator({ onStart }) {
 export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit }) {
   const [showPassword, setShowPassword] = useState(false);
   const signup = mode === 'signup';
+  const trapRef = useFocusTrap(true);
   useEffect(() => {
     const onKey = (event) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="auth-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div ref={trapRef} className="auth-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <div className="auth-form-side">
         <header className="auth-header">
           <button className="brand-link" onClick={onClose} aria-label="Back to reach home"><Brand /></button>

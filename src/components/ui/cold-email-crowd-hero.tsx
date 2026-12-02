@@ -357,7 +357,7 @@ export function ColdEmailCrowdHero({
           <div><button className="btn pri" type="button" onClick={onPrimary}>{primaryLabel}</button></div>
         </div></header>
       ) : nav}
-      <main className="hero">
+      <div className="hero">
         <span className="kick"><i />{kicker}</span>
         <h1><span className="ph p1">{words(titleStart)}</span> {words(titleMid)} <span className="ph p2"><em>{words(titleEnd)}</em></span></h1>
         {lead !== undefined ? <p className="lead">{lead}</p> : <p className="lead">{brand} watches for buying signals, researches every account, writes a first line that cites the trigger, and runs the sequence from your own inboxes.</p>}
@@ -365,7 +365,7 @@ export function ColdEmailCrowdHero({
           <button className="btn pri" type="button" onClick={onPrimary}>{primaryLabel}</button>
           {onSecondary ? <button className="btn" type="button" onClick={onSecondary}>{secondaryLabel}</button> : <a className="btn" href={secondaryHref}>{secondaryLabel}</a>}
         </div>
-      </main>
+      </div>
       <div className="crowd" aria-hidden="true" />
       <canvas className="fx" aria-hidden="true" />
       <div className="beacon" aria-hidden="true"><div className="btile">{icon}</div></div>

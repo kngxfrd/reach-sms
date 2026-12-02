@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, BadgeCheck, Bell, CalendarClock, Check, CheckCircle2, ChevronRight, Circle, FileText, LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Send, ShieldCheck, Trash2, Upload, Users, WalletCards, X, XCircle } from 'lucide-react';
 import { api, FAILED_STATUSES, formatGhs, formatNumber, isApprovedSender, PRICE_PER_CREDIT } from './lib/api.js';
-import { Avatar, Brand, EmptyState, StatusPill, ThemeToggle, Toast, useConfirm, useDismiss } from './components/ui.jsx';
+import { Avatar, Brand, EmptyState, StatusPill, ThemeToggle, Toast, useConfirm, useDismiss, useFocusTrap } from './components/ui.jsx';
 import { CampaignComposer, ContactForm, SenderForm } from './flows.jsx';
 
 const PAGES = [
@@ -34,6 +34,7 @@ export function Dashboard({ token, onSignOut }) {
   const [notice, setNotice] = useState(null);
   const [buyingPlan, setBuyingPlan] = useState(null);
   const [confirm, confirmDialog] = useConfirm();
+  const drawerRef = useFocusTrap(navOpen);
 
   const notify = useCallback((text, tone = 'success') => setNotice({ text, tone, id: Date.now() }), []);
   const closeNotice = useCallback(() => setNotice(null), []);
@@ -151,7 +152,7 @@ export function Dashboard({ token, onSignOut }) {
     <div className="app">
       <a className="skip-link" href="#app-main">Skip to content</a>
       {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />}
-      <aside className={navOpen ? 'sidebar is-open' : 'sidebar'} aria-label="Workspace navigation">
+      <aside ref={drawerRef} className={navOpen ? 'sidebar is-open' : 'sidebar'} aria-label="Workspace navigation">
         <div className="sidebar-head">
           <Brand />
           <button className="icon-btn sidebar-close" onClick={() => setNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
@@ -420,7 +421,7 @@ function SendersPage({ senders = [], onRegister }) {
       <section className="callout">
         <span className="callout-icon"><BadgeCheck size={20} /></span>
         <div>
-          <h3>What is a sender ID?</h3>
+          <h2>What is a sender ID?</h2>
           <p>A custom name of up to 11 letters or numbers that appears instead of a phone number when your message arrives. Approval typically takes 1–3 business days.</p>
           <a href="https://www.sailup.io/docs/sender-ids" target="_blank" rel="noreferrer">Read the sender ID rules <ArrowUpRight size={14} /></a>
         </div>

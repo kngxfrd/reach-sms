@@ -60,6 +60,34 @@ export function useDismiss(open, onClose) {
   return ref;
 }
 
+/** Keeps keyboard focus inside `ref` while `active`: moves focus in, wraps Tab, and returns focus on close. */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+export function useFocusTrap(active = true, { initialFocus } = {}) {
+  const ref = useRef(null);
+  // Remember the opener during render: autoFocus inside the dialog moves focus before effects run.
+  const openerRef = useRef(null);
+  if (!active) openerRef.current = null;
+  else if (!openerRef.current && typeof document !== 'undefined') openerRef.current = document.activeElement;
+  useEffect(() => {
+    const node = ref.current;
+    if (!active || !node) return undefined;
+    const previous = openerRef.current;
+    const items = () => [...node.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!node.contains(document.activeElement)) (initialFocus?.current || node.querySelector('[autofocus]') || items()[0] || node).focus?.();
+    const onKey = (event) => {
+      if (event.key !== 'Tab') return;
+      const list = items();
+      if (!list.length) { event.preventDefault(); return; }
+      const first = list[0]; const last = list[list.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !node.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !node.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); if (previous && previous !== document.body) window.requestAnimationFrame(() => { if (document.contains(previous)) previous.focus?.(); }); };
+  }, [active]);
+  return ref;
+}
+
 export function LoadingBar() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -147,6 +175,7 @@ export function useConfirm() {
 
 function ConfirmDialog({ title, text, confirmLabel = 'Confirm', tone = 'danger', onCancel, onConfirm }) {
   const confirmRef = useRef(null);
+  const trapRef = useFocusTrap(true, { initialFocus: confirmRef });
   useEffect(() => {
     confirmRef.current?.focus();
     const onKey = (event) => { if (event.key === 'Escape') onCancel(); };
@@ -155,7 +184,7 @@ function ConfirmDialog({ title, text, confirmLabel = 'Confirm', tone = 'danger',
   }, [onCancel]);
   return (
     <div className="dialog-backdrop" onPointerDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div ref={trapRef} className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
         <span className={`dialog-icon dialog-icon-${tone}`}><AlertTriangle size={20} /></span>
         <h2 id="dialog-title">{title}</h2>
         {text && <p>{text}</p>}
