@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, BadgeCheck, Bell, CalendarClock, Check, CheckCircle2, ChevronRight, Circle, FileText, LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Send, ShieldCheck, Trash2, Upload, Users, WalletCards, X, XCircle } from 'lucide-react';
 import { api, FAILED_STATUSES, formatGhs, formatNumber, isApprovedSender, PRICE_PER_CREDIT } from './lib/api.js';
 import { Avatar, Brand, EmptyState, StatusPill, ThemeToggle, Toast, useConfirm, useDismiss, useFocusTrap } from './components/ui.jsx';
 import { CampaignComposer, ContactForm, SenderForm } from './flows.jsx';
 
 const PAGES = [
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, group: 'Overview' },
-  { label: 'Campaigns', path: '/campaigns', icon: Send, group: 'Messaging' },
-  { label: 'Messages', path: '/messages', icon: MessageSquare, group: 'Messaging' },
-  { label: 'Drafts', path: '/drafts', icon: FileText, group: 'Messaging' },
-  { label: 'Contacts', path: '/contacts', icon: Users, group: 'Audience' },
-  { label: 'Senders', path: '/senders', icon: BadgeCheck, group: 'Audience' },
-  { label: 'Usage & billing', path: '/billing', icon: WalletCards, group: 'Account' },
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, group: 'Overview', data: ['me', 'campaigns', 'contacts', 'senders'] },
+  { label: 'Campaigns', path: '/campaigns', icon: Send, group: 'Messaging', data: ['campaigns'] },
+  { label: 'Messages', path: '/messages', icon: MessageSquare, group: 'Messaging', data: ['campaigns'] },
+  { label: 'Drafts', path: '/drafts', icon: FileText, group: 'Messaging', data: ['drafts'] },
+  { label: 'Contacts', path: '/contacts', icon: Users, group: 'Audience', data: ['contacts'] },
+  { label: 'Senders', path: '/senders', icon: BadgeCheck, group: 'Audience', data: ['senders'] },
+  { label: 'Usage & billing', path: '/billing', icon: WalletCards, group: 'Account', data: ['me', 'plans', 'campaigns'] },
 ];
 const pageFromLocation = () => PAGES.find((page) => page.path === window.location.pathname)?.label || 'Dashboard';
 
@@ -22,6 +22,7 @@ export function Dashboard({ token, onSignOut }) {
   const [readNotificationKey, setReadNotificationKey] = useState(() => localStorage.getItem('reach_read_notifications') || '');
   const [user, setUser] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [pageLoading, setPageLoading] = useState(false);
   const [wallet, setWallet] = useState({ credits: 0 });
   const [campaigns, setCampaigns] = useState([]);
   const [drafts, setDrafts] = useState([]);
@@ -40,17 +41,16 @@ export function Dashboard({ token, onSignOut }) {
   const closeNotice = useCallback(() => setNotice(null), []);
   const authHeaders = { Authorization: `Bearer ${token}` };
 
-  const load = () => Promise.all([
-    api('/api/me', { headers: authHeaders }),
-    api('/api/campaigns', { headers: authHeaders }),
-    api('/api/drafts', { headers: authHeaders }),
-    api('/api/contacts', { headers: authHeaders }),
-    api('/api/plans'),
-    api('/api/senders', { headers: authHeaders }),
-  ]).then(([me, campaignData, draftData, contactData, planData, senderData]) => {
-    setUser(me.user); setWallet(me.wallet); setCampaigns(campaignData.campaigns); setDrafts(draftData.drafts);
-    setContacts(contactData.contacts); setPlans(planData.plans); setSenders(senderData.senders); setLoaded(true);
-  }).catch(() => onSignOut());
+  const fetchers = {
+    me: () => api('/api/me', { headers: authHeaders }).then((data) => { setUser(data.user); setWallet(data.wallet); }),
+    campaigns: () => api('/api/campaigns', { headers: authHeaders }).then((data) => setCampaigns(data.campaigns)),
+    drafts: () => api('/api/drafts', { headers: authHeaders }).then((data) => setDrafts(data.drafts)),
+    contacts: () => api('/api/contacts', { headers: authHeaders }).then((data) => setContacts(data.contacts)),
+    plans: () => api('/api/plans').then((data) => setPlans(data.plans)),
+    senders: () => api('/api/senders', { headers: authHeaders }).then((data) => setSenders(data.senders)),
+  };
+  const refresh = (keys) => Promise.all(keys.map((key) => fetchers[key]()));
+  const load = () => refresh(Object.keys(fetchers)).then(() => setLoaded(true)).catch(() => onSignOut());
 
   useEffect(() => {
     if (window.location.pathname === '/') window.history.replaceState({}, '', '/dashboard');
@@ -59,6 +59,18 @@ export function Dashboard({ token, onSignOut }) {
     load();
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+  // Refresh the data a page needs whenever someone opens it. The first page is covered by load().
+  const skipFirstRefresh = useRef(true);
+  useEffect(() => {
+    if (skipFirstRefresh.current) { skipFirstRefresh.current = false; return undefined; }
+    let current = true;
+    setPageLoading(true);
+    refresh(PAGES.find((page) => page.label === active)?.data || [])
+      .catch((err) => { if (current) notify(err.message, 'error'); })
+      .finally(() => { if (current) setPageLoading(false); });
+    return () => { current = false; };
+  }, [active]);
+  const showPageSkeleton = useDelayedFlag(pageLoading);
   useEffect(() => {
     const timer = window.setInterval(() => { api('/api/senders', { headers: authHeaders, silent: true }).then((data) => setSenders(data.senders)).catch(() => {}); }, 5000);
     return () => window.clearInterval(timer);
@@ -157,7 +169,6 @@ export function Dashboard({ token, onSignOut }) {
           <Brand />
           <button className="icon-btn sidebar-close" onClick={() => setNavOpen(false)} aria-label="Close navigation"><X size={18} /></button>
         </div>
-        <button className="btn btn-primary btn-block sidebar-compose" onClick={() => openComposer()}><Send size={16} /> New campaign</button>
         <nav className="sidebar-nav">
           {Object.entries(groups).map(([group, pages]) => (
             <div className="nav-group" key={group}>
@@ -205,13 +216,13 @@ export function Dashboard({ token, onSignOut }) {
         </header>
 
         <main className="page" id="app-main">
-          {!loaded ? <PageSkeleton /> : modal ? (
+          {!loaded ? <PageSkeleton page={active} /> : modal ? (
             <>
               {modal === 'campaign' && <CampaignComposer wallet={wallet} contacts={contacts} senders={senders} draft={editingDraft} onClose={closeModal} onSaveDraft={saveDraft} onSend={sendCampaign} onRegisterSender={() => openModal('sender')} onBuyCredits={() => selectPage('Usage & billing')} />}
               {modal === 'contact' && <ContactForm contact={editingContact} onClose={closeModal} onSave={editingContact ? updateContact : addContact} />}
               {modal === 'sender' && <SenderForm onClose={closeModal} onSave={registerSender} />}
             </>
-          ) : (
+          ) : showPageSkeleton ? <PageSkeleton page={active} /> : (
             <>
               {active === 'Dashboard' && <HomePage firstName={firstName} campaigns={campaigns} contacts={contacts} senders={senders} wallet={wallet} onCompose={() => openComposer()} onGo={selectPage} onRegisterSender={() => openModal('sender')} onAddContact={() => openModal('contact')} />}
               {active === 'Campaigns' && <CampaignsPage campaigns={campaigns} onCreate={() => openComposer()} />}
@@ -259,14 +270,91 @@ function NotificationMenu({ open, setOpen, notifications, hasUnread, onSelect })
   );
 }
 
-function PageSkeleton() {
+/** Turns on only after `delay` ms of loading, then stays up at least `minimum` ms so fast loads never flicker. */
+function useDelayedFlag(loading, delay = 120, minimum = 400) {
+  const [show, setShow] = useState(false);
+  const shownAt = useRef(0);
+  useEffect(() => {
+    if (loading) {
+      if (show) return undefined;
+      const timer = window.setTimeout(() => { shownAt.current = Date.now(); setShow(true); }, delay);
+      return () => window.clearTimeout(timer);
+    }
+    if (!show) return undefined;
+    const timer = window.setTimeout(() => setShow(false), Math.max(0, minimum - (Date.now() - shownAt.current)));
+    return () => window.clearTimeout(timer);
+  }, [loading, show, delay, minimum]);
+  return show;
+}
+
+const Sk = ({ w = '100%', h = 12, r, circle }) => <span className="skeleton" style={{ width: w, height: h, borderRadius: circle ? '50%' : r }} />;
+const repeat = (count, render) => Array.from({ length: count }, (_, index) => render(index));
+
+function SkeletonHeader({ actions = 1 }) {
   return (
-    <div className="skeleton-page" aria-label="Loading workspace" aria-busy="true">
-      <div className="skeleton sk-title" /><div className="skeleton sk-sub" />
-      <div className="stat-grid">{[0, 1, 2, 3].map((i) => <div className="skeleton sk-card" key={i} />)}</div>
-      <div className="skeleton sk-panel" />
+    <div className="page-header">
+      <div className="sk-stack"><Sk w={220} h={32} /><Sk w={320} h={14} /></div>
+      {actions > 0 && <div className="page-actions">{repeat(actions, (i) => <Sk key={i} w={150} h={40} r="var(--r-sm)" />)}</div>}
     </div>
   );
+}
+
+function SkeletonRows({ rows = 6 }) {
+  return (
+    <div className="sk-rows">
+      {repeat(rows, (i) => (
+        <div className="sk-row" key={i}>
+          <Sk w={30} h={30} r="8px" />
+          <div className="sk-stack sk-grow"><Sk w={`${55 - (i % 3) * 10}%`} h={13} /><Sk w="30%" h={11} /></div>
+          <Sk w={60} h={13} />
+          <Sk w={76} h={22} r="99px" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SkeletonToolbar({ select = true }) {
+  return <div className="toolbar"><span className="skeleton sk-search" />{select && <Sk w={160} h={38} r="var(--r-sm)" />}</div>;
+}
+
+function PageSkeleton({ page }) {
+  let body;
+  if (page === 'Dashboard') {
+    body = (
+      <>
+        <SkeletonHeader />
+        <div className="stat-grid">{repeat(4, (i) => <div className="stat" key={i}><div className="stat-top"><Sk w={80} h={13} /><Sk w={28} h={28} r="8px" /></div><Sk w="55%" h={26} /><Sk w="70%" h={11} /></div>)}</div>
+        <div className="home-grid">
+          <section className="panel"><div className="panel-head"><div className="sk-stack"><Sk w={150} h={15} /><Sk w={190} h={12} /></div></div><SkeletonRows /></section>
+          <section className="panel sk-stack sk-gap-lg"><Sk w={110} h={15} /><Sk h={5} r="5px" />{repeat(4, (i) => <div className="sk-row sk-row-plain" key={i}><Sk w={22} h={22} circle /><div className="sk-stack sk-grow"><Sk w="70%" h={13} /><Sk w="90%" h={11} /></div></div>)}</section>
+        </div>
+      </>
+    );
+  } else if (page === 'Drafts') {
+    body = <><SkeletonHeader /><div className="card-grid">{repeat(6, (i) => <div className="draft-card" key={i}><div className="sk-row sk-row-plain"><Sk w={30} h={30} r="8px" /><Sk w="50%" h={15} /></div><Sk h={12} /><Sk w="80%" h={12} /><div className="sk-row sk-row-plain sk-between"><Sk w={90} h={11} /><Sk w={110} h={11} /></div></div>)}</div></>;
+  } else if (page === 'Contacts') {
+    body = <><SkeletonHeader actions={2} /><SkeletonToolbar select={false} /><div className="contact-grid">{repeat(9, (i) => <div className="contact-card" key={i}><Sk w={42} h={42} circle /><div className="sk-stack sk-grow"><Sk w="60%" h={13} /><Sk w="45%" h={11} /></div><Sk w={70} h={22} r="99px" /></div>)}</div></>;
+  } else if (page === 'Usage & billing') {
+    body = (
+      <>
+        <SkeletonHeader actions={0} />
+        <div className="billing-overview">{repeat(3, (i) => <div className="mini-stat" key={i}><Sk w={100} h={12} /><Sk w="50%" h={26} /><Sk w="70%" h={11} /></div>)}</div>
+        <div className="section-row sk-stack"><Sk w={200} h={17} /><Sk w={360} h={13} /></div>
+        <div className="plan-grid">{repeat(4, (i) => <div className="plan-card" key={i}><Sk w={70} h={13} /><Sk w="60%" h={24} /><Sk w={80} h={13} /><Sk h={38} r="var(--r-sm)" /></div>)}</div>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <SkeletonHeader />
+        {page === 'Messages' && <SkeletonToolbar />}
+        {page === 'Senders' && <div className="callout"><Sk w={36} h={36} r="10px" /><div className="sk-stack sk-grow"><Sk w={170} h={15} /><Sk h={12} /><Sk w="60%" h={12} /></div></div>}
+        <section className="panel"><SkeletonRows rows={page === 'Senders' ? 3 : 7} /></section>
+      </>
+    );
+  }
+  return <div className="skeleton-page" role="status" aria-busy="true"><span className="sr-only">Loading {page}…</span>{body}</div>;
 }
 
 function PageHeader({ title, text, children }) {

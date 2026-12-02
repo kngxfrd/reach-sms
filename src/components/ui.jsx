@@ -88,33 +88,61 @@ export function useFocusTrap(active = true, { initialFocus } = {}) {
   return ref;
 }
 
+/**
+ * Top-of-page progress bar driven by `reach:loading` events from api().
+ * Runs outside React state so it animates smoothly: it eases towards 90% while requests
+ * are pending, waits briefly so back-to-back requests count as one load, then fills to
+ * 100%, fades out, and resets out of sight (it never animates backwards on screen).
+ */
 export function LoadingBar() {
-  const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef(null);
   useEffect(() => {
-    const update = (event) => {
-      const active = Boolean(event.detail);
-      setLoading(active);
-      setProgress((value) => (active ? Math.max(value, 12) : Math.max(value, 100)));
+    const bar = barRef.current;
+    const fill = bar.firstElementChild;
+    let progress = 0;
+    let running = false;
+    let trickle = null;
+    let settle = null;
+    let fade = null;
+    let reset = null;
+    const set = (value, animate = true) => {
+      progress = value;
+      fill.style.transition = animate ? '' : 'none';
+      fill.style.transform = `scaleX(${value / 100})`;
+      if (!animate) void fill.offsetWidth; // apply the jump before the next animated change
     };
-    window.addEventListener('reach:loading', update);
-    return () => window.removeEventListener('reach:loading', update);
+    const start = () => {
+      window.clearTimeout(settle);
+      if (running) return;
+      running = true;
+      window.clearTimeout(fade); window.clearTimeout(reset);
+      if (progress >= 100 || !bar.classList.contains('is-visible')) set(0, false);
+      bar.classList.add('is-visible');
+      set(Math.max(progress, 18));
+      trickle = window.setInterval(() => set(progress + (90 - progress) * 0.08), 220);
+    };
+    const finish = () => {
+      if (!running) return;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        running = false;
+        window.clearInterval(trickle);
+        set(100);
+        fade = window.setTimeout(() => {
+          bar.classList.remove('is-visible');
+          reset = window.setTimeout(() => set(0, false), 320);
+        }, 220);
+      }, 120);
+    };
+    const onLoading = (event) => (event.detail ? start() : finish());
+    window.addEventListener('reach:loading', onLoading);
+    return () => {
+      window.removeEventListener('reach:loading', onLoading);
+      [settle, fade, reset].forEach((timer) => window.clearTimeout(timer));
+      window.clearInterval(trickle);
+    };
   }, []);
-  useEffect(() => {
-    if (!loading) return undefined;
-    const timer = window.setInterval(() => setProgress((value) => Math.min(92, value + 4)), 180);
-    return () => window.clearInterval(timer);
-  }, [loading]);
-  useEffect(() => {
-    if (loading || progress < 100) return undefined;
-    const timer = window.setTimeout(() => setProgress(0), 260);
-    return () => window.clearTimeout(timer);
-  }, [loading, progress]);
-  return (
-    <div className={progress > 0 ? 'loading-bar is-visible' : 'loading-bar'} role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress} aria-hidden={progress === 0}>
-      <span style={{ width: `${progress}%` }} />
-    </div>
-  );
+  return <div ref={barRef} className="loading-bar" aria-hidden="true"><span /></div>;
 }
 
 export function EmptyState({ icon: Icon, title, text, action, actionIcon: ActionIcon, onClick }) {
