@@ -311,12 +311,6 @@ function HomePage({ firstName, campaigns, contacts, senders, wallet, onCompose, 
           {campaigns.length ? <CampaignTable campaigns={campaigns.slice(0, 6)} /> : <EmptyState icon={MessageSquare} title="No campaigns yet" text="Send your first SMS campaign to start seeing delivery activity here." action="Send your first message" actionIcon={Send} onClick={onCompose} />}
         </section>
         <div className="home-side">
-          <section className="wallet-card">
-            <div className="wallet-card-top"><span>Available credits</span><WalletCards size={18} /></div>
-            <strong>{formatNumber(wallet.credits)}</strong>
-            <p>Enough for {formatNumber(wallet.credits)} single-segment SMS · worth {formatGhs(wallet.credits * PRICE_PER_CREDIT)}</p>
-            <button className="btn btn-light btn-block" onClick={() => onGo('Usage & billing')}><Plus size={16} /> Buy credits</button>
-          </section>
           {completed < steps.length && (
             <section className="panel onboarding">
               <div className="panel-head"><div><h2>Get set up</h2><p>{completed} of {steps.length} complete</p></div></div>
