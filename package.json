@@ -1,5 +1,5 @@
 {
-  "name": "signaldesk-sms",
+  "name": "reach-sms",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -19,6 +19,10 @@
     "pg": "^8.23.1",
     "react": "latest",
     "react-dom": "latest",
-    "vite": "latest"
+    "vite": "latest",
+    "google-auth-library": "^10.9.1"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

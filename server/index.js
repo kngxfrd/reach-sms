@@ -1,22 +1,41 @@
 import { createServer } from 'node:http';
-import { readFile, access } from 'node:fs/promises';
-import { dirname, join, extname } from 'node:path';
+import { readFile, readdir, access } from 'node:fs/promises';
+import { dirname, join, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
+import { OAuth2Client } from 'google-auth-library';
 
 const { Pool } = pg;
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const distRoot = join(root, 'dist');
 const connectionString = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL is required.');
-const pool = new Pool({ connectionString, ssl: { rejectUnauthorized: false }, max: 5 });
+// Railway's private network (*.railway.internal) and local databases don't use SSL; hosted ones (Neon, Railway's public proxy) do.
+const needsSsl = (() => { try { const { hostname, searchParams } = new URL(connectionString); if (searchParams.get('sslmode') === 'disable' || process.env.PGSSLMODE === 'disable') return false; return !(hostname.endsWith('.railway.internal') || hostname === 'localhost' || hostname === '127.0.0.1'); } catch { return true; } })();
+const pool = new Pool({ connectionString, ssl: needsSsl ? { rejectUnauthorized: false } : false, max: 5 });
+
+// Sessions: a signed, expiring token instead of a bare user id, so a token can't be guessed or forged.
+const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.RAILWAY_ENVIRONMENT);
+const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'reach-local-development-only');
+if (!sessionSecret) throw new Error('SESSION_SECRET is required in production.');
+const SESSION_DAYS = 30;
+const signPart = (value) => createHmac('sha256', sessionSecret).update(value).digest('base64url');
+const issueToken = (userId) => { const payload = Buffer.from(JSON.stringify({ uid: Number(userId), exp: Date.now() + SESSION_DAYS * 864e5 })).toString('base64url'); return `${payload}.${signPart(payload)}`; };
+const userIdFromToken = (token) => { const [payload, signature] = String(token || '').split('.'); if (!payload || !signature) return null; const expected = signPart(payload); if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null; try { const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); return Number.isInteger(data.uid) && data.uid > 0 && data.exp > Date.now() ? data.uid : null; } catch { return null; } };
+
+// Sign in with Google: the browser gets an ID token from Google, the server checks it was issued for our client id.
+const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+const googleClient = googleClientId ? new OAuth2Client(googleClientId) : null;
 const query = (text, values = []) => pool.query(text, values);
 const now = () => new Date().toISOString();
 const smsSegments = (message) => Math.max(1, Math.ceil(String(message || '').length / 120));
 const plans = [['starter','Starter',100,3],['growth','Growth',500,15],['scale','Scale',1000,30],['launch','Launch',2500,75],['momentum','Momentum',5000,150],['pro','Pro',10000,300],['business','Business',25000,750],['plus','Plus',50000,1500],['enterprise','Enterprise',100000,3000],['volume','Volume',250000,7500],['scale-up','Scale up',500000,15000],['maximum','Maximum',1000000,30000]];
-const initializeDatabase = async () => { const migration = await readFile(join(root,'server','migrations','001_initial.sql'),'utf8'); await query(migration); for (const plan of plans) await query('INSERT INTO plans (id,name,credits,price_ghs) VALUES ($1,$2,$3,$4) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,credits=EXCLUDED.credits,price_ghs=EXCLUDED.price_ghs',plan); };
-await initializeDatabase();
+// Every migration is idempotent and runs in order on each start, so a fresh database is set up and an existing one is
+// brought up to date without touching its data.
+const initializeDatabase = async () => { const dir = join(root,'server','migrations'); const files = (await readdir(dir)).filter((name) => name.endsWith('.sql')).sort(); for (const file of files) await query(await readFile(join(dir,file),'utf8')); for (const plan of plans) await query('INSERT INTO plans (id,name,credits,price_ghs) VALUES ($1,$2,$3,$4) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,credits=EXCLUDED.credits,price_ghs=EXCLUDED.price_ghs',plan); };
+// The database can take a few seconds to accept connections after a deploy; retry before giving up.
+for (let attempt = 1; ; attempt += 1) { try { await initializeDatabase(); console.log('Database ready.'); break; } catch (error) { if (attempt >= 10) throw error; console.warn(`Database not ready (attempt ${attempt}/10): ${error.message}`); await new Promise((done) => setTimeout(done, 3000)); } }
 
 const json = (res,status,payload) => { res.writeHead(status,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS'}); res.end(JSON.stringify(payload)); };
 const normalizeSenderStatus = (status) => { const value=String(status||'pending').toLowerCase(); return value==='approved'||value==='active'?'active':value==='rejected'?'rejected':'pending'; };
@@ -24,7 +43,7 @@ const body = async (req) => { let value=''; for await (const chunk of req) value
 const rawBody = async (req) => { let value=''; for await (const chunk of req) value+=chunk; return value; };
 const wallet = async (userId) => (await query('SELECT credits,updated_at AS "updatedAt" FROM wallets WHERE user_id=$1',[userId])).rows[0]||{credits:0};
 const ensureWallet = async (userId) => { await query('INSERT INTO wallets(user_id,credits,updated_at) VALUES($1,0,NOW()) ON CONFLICT (user_id) DO NOTHING',[userId]); return wallet(userId); };
-const authUser = async (req) => { const id=Number(req.headers.authorization?.replace('Bearer ','')); if(!Number.isInteger(id)||id<1)return null; return (await query('SELECT id,name,email FROM users WHERE id=$1',[id])).rows[0]||null; };
+const authUser = async (req) => { const id=userIdFromToken(req.headers.authorization?.replace(/^Bearer\s+/,'')); if(!id)return null; return (await query('SELECT id,name,email FROM users WHERE id=$1',[id])).rows[0]||null; };
 const passwordHash = (password) => { const salt=randomBytes(16).toString('hex'); return `${salt}:${scryptSync(password,salt,64).toString('hex')}`; };
 const passwordMatches = (password,stored) => { if(!password||typeof stored!=='string')return false; const [salt,hash]=stored.split(':'); if(!salt||!hash||hash.length!==128)return false; try{const expected=scryptSync(password,salt,64);const received=Buffer.from(hash,'hex');return received.length===expected.length&&timingSafeEqual(received,expected);}catch{return false;} };
 
@@ -40,8 +59,27 @@ async function route(req,res){
   const url=new URL(req.url,'http://localhost');
   try{
     if(req.method==='GET'&&url.pathname==='/api/health')return json(res,200,{ok:true,service:'reach-api',database:'postgresql'});
-    if(req.method==='POST'&&url.pathname==='/api/auth/signup'){const {name,email,password}=await body(req);const cleanName=String(name||'').trim();const cleanEmail=String(email||'').trim().toLowerCase();if(!cleanName||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)||typeof password!=='string'||password.length<6)return json(res,400,{error:'Enter a valid name, email, and a password of at least 6 characters.'});try{const result=(await query('INSERT INTO users(name,email,password_hash,created_at) VALUES($1,$2,$3,$4) RETURNING id',[cleanName,cleanEmail,passwordHash(password),now()])).rows[0];await ensureWallet(result.id);const user=(await query('SELECT id,name,email FROM users WHERE id=$1',[result.id])).rows[0];return json(res,201,{token:String(result.id),user});}catch(error){if(error.code==='23505')return json(res,409,{error:'An account with that email already exists.'});throw error;}}
-    if(req.method==='POST'&&url.pathname==='/api/auth/signin'){const {email,password}=await body(req);const user=(await query('SELECT id,name,email,password_hash AS "passwordHash" FROM users WHERE lower(email)=$1',[String(email||'').trim().toLowerCase()])).rows[0];if(!user||!passwordMatches(password,user.passwordHash))return json(res,401,{error:'Email or password is incorrect.'});await ensureWallet(user.id);return json(res,200,{token:String(user.id),user:{id:user.id,name:user.name,email:user.email}});}
+    if(req.method==='POST'&&url.pathname==='/api/auth/signup'){const {name,email,password}=await body(req);const cleanName=String(name||'').trim();const cleanEmail=String(email||'').trim().toLowerCase();if(!cleanName||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)||typeof password!=='string'||password.length<6)return json(res,400,{error:'Enter a valid name, email, and a password of at least 6 characters.'});try{const result=(await query('INSERT INTO users(name,email,password_hash,created_at) VALUES($1,$2,$3,$4) RETURNING id',[cleanName,cleanEmail,passwordHash(password),now()])).rows[0];await ensureWallet(result.id);const user=(await query('SELECT id,name,email FROM users WHERE id=$1',[result.id])).rows[0];return json(res,201,{token:issueToken(result.id),user});}catch(error){if(error.code==='23505')return json(res,409,{error:'An account with that email already exists.'});throw error;}}
+    if(req.method==='POST'&&url.pathname==='/api/auth/signin'){const {email,password}=await body(req);const user=(await query('SELECT id,name,email,password_hash AS "passwordHash" FROM users WHERE lower(email)=$1',[String(email||'').trim().toLowerCase()])).rows[0];if(!user||!passwordMatches(password,user.passwordHash))return json(res,401,{error:'Email or password is incorrect.'});await ensureWallet(user.id);return json(res,200,{token:issueToken(user.id),user:{id:user.id,name:user.name,email:user.email}});}
+    if(req.method==='GET'&&url.pathname==='/api/config')return json(res,200,{googleClientId:googleClientId||null});
+    if(req.method==='POST'&&url.pathname==='/api/auth/google'){
+      if(!googleClient)return json(res,503,{error:'Google sign-in is not set up on this server.'});
+      const {credential}=await body(req);
+      let profile;
+      try{profile=(await googleClient.verifyIdToken({idToken:String(credential||''),audience:googleClientId})).getPayload();}catch{return json(res,401,{error:'Google sign-in could not be verified. Please try again.'});}
+      if(!profile?.sub||!profile.email||profile.email_verified!==true)return json(res,401,{error:'Your Google account needs a verified email address.'});
+      const email=String(profile.email).trim().toLowerCase();
+      const name=String(profile.name||profile.given_name||email.split('@')[0]).trim().slice(0,120);
+      let account=(await query('SELECT id,name,email FROM users WHERE google_sub=$1',[profile.sub])).rows[0];
+      if(!account){
+        // Same verified email as an existing reach account: link Google to it instead of creating a duplicate.
+        const existing=(await query('SELECT id,name,email FROM users WHERE lower(email)=$1',[email])).rows[0];
+        if(existing){await query('UPDATE users SET google_sub=$1,avatar_url=COALESCE(avatar_url,$2) WHERE id=$3',[profile.sub,profile.picture||null,existing.id]);account=existing;}
+        else{try{account=(await query('INSERT INTO users(name,email,password_hash,google_sub,avatar_url,created_at) VALUES($1,$2,NULL,$3,$4,$5) RETURNING id,name,email',[name,email,profile.sub,profile.picture||null,now()])).rows[0];}catch(error){if(error.code!=='23505')throw error;account=(await query('SELECT id,name,email FROM users WHERE google_sub=$1 OR lower(email)=$2 LIMIT 1',[profile.sub,email])).rows[0];}}
+      }
+      await ensureWallet(account.id);
+      return json(res,200,{token:issueToken(account.id),user:account});
+    }
     if(req.method==='POST'&&url.pathname==='/api/webhooks/paystack'){const raw=await rawBody(req);const secret=process.env.PAYSTACK_WEBHOOK_SECRET||process.env.PAYSTACK_SECRET_KEY;const signature=String(req.headers['x-paystack-signature']||'');if(!secret||!signature)return json(res,401,{error:'Invalid Paystack webhook signature.'});const expected=createHmac('sha512',secret).update(raw).digest('hex');if(signature.length!==expected.length||!timingSafeEqual(Buffer.from(signature),Buffer.from(expected)))return json(res,401,{error:'Invalid Paystack webhook signature.'});const event=JSON.parse(raw);if(event.event==='charge.success'&&event.data?.reference){try{await fulfillPaystackPayment(event.data.reference,event.data);}catch(error){return json(res,400,{error:error.message});}}return json(res,200,{received:true});}
     if(req.method==='POST'&&url.pathname==='/api/webhooks/sailup'){const event=JSON.parse(await rawBody(req));const senderData=event.data?.sender||event.data||{};const senderProviderId=senderData.id||senderData.sender_id||senderData.senderId;const eventName=String(event.event||event.type||'').toLowerCase();const senderStatus=eventName.includes('approved')?'active':eventName.includes('rejected')?'rejected':['approved','active','rejected','pending','review'].includes(String(senderData.status||'').toLowerCase())?normalizeSenderStatus(senderData.status):null;if(senderProviderId&&senderStatus)await query('UPDATE sender_submissions SET status=$1 WHERE provider_id=$2',[senderStatus,senderProviderId]);return json(res,200,{received:true});}
     const user=await authUser(req);
@@ -65,4 +103,22 @@ async function route(req,res){
     return json(res,404,{error:'Not found.'});
   }catch(error){console.error(error);return json(res,500,{error:error.message});}
 }
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};const hasProductionBuild=async()=>{try{await access(join(distRoot,'index.html'));return true;}catch{return false;}};const server=createServer(async(req,res)=>{if(req.url?.startsWith('/api/'))return route(req,res);if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});const requested=req.url==='/'?'/index.html':req.url.split('?')[0];const servingDist=process.env.SERVE_DIST==='true'||await hasProductionBuild();const staticRoot=servingDist?distRoot:root;const file=join(staticRoot,requested.replace(/^\//,''));try{const content=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});res.end(content);}catch{if(servingDist&&!extname(requested)){try{const content=await readFile(join(distRoot,'index.html'));res.writeHead(200,{'Content-Type':'text/html'});return res.end(content);}catch{}}json(res,404,{error:'Not found'});}});server.listen(Number(process.env.PORT||3000),()=>console.log('reach server running with PostgreSQL on port '+Number(process.env.PORT||3000)));
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.json':'application/json','.txt':'text/plain; charset=utf-8','.woff2':'font/woff2','.woff':'font/woff'};
+const hasProductionBuild=async()=>{try{await access(join(distRoot,'index.html'));return true;}catch{return false;}};
+const sendIndex=async(res)=>{const content=await readFile(join(distRoot,'index.html'));res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(content);};
+const server=createServer(async(req,res)=>{
+  if(req.url?.startsWith('/api/'))return route(req,res);
+  if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'Method not allowed'});
+  const servingDist=process.env.SERVE_DIST==='true'||await hasProductionBuild();
+  // Only the built frontend is ever served. In development Vite serves the app and proxies /api here.
+  if(!servingDist)return json(res,404,{error:'No frontend build found. Run npm run build, or use npm run dev.'});
+  const staticRoot=distRoot;
+  let requested;try{requested=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{return json(res,400,{error:'Bad request'});}
+  if(requested==='/')requested='/index.html';
+  // Resolve inside the static folder only: "/../.env" and similar must never escape it.
+  const file=resolve(staticRoot,'.'+requested);
+  if(!file.startsWith(staticRoot+sep))return json(res,404,{error:'Not found'});
+  try{const content=await readFile(file);const hashed=requested.startsWith('/assets/');res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':hashed?'public, max-age=31536000, immutable':'no-cache'});res.end(content);}
+  catch{if(servingDist&&!extname(requested)){try{return await sendIndex(res);}catch{}}json(res,404,{error:'Not found'});}
+});
+server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('reach server running with PostgreSQL on port '+Number(process.env.PORT||3000)));

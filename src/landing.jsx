@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Menu, MessageSquare, Send, ShieldCheck, Users, WalletCards, X } from 'lucide-react';
 import { api, formatGhs, formatNumber, PRICE_PER_CREDIT } from './lib/api.js';
 import { Brand, ReachMark, ThemeToggle, useFocusTrap } from './components/ui.jsx';
@@ -46,6 +46,15 @@ export function Landing({ onAuth }) {
     const form = new FormData(event.currentTarget);
     try {
       const data = await api(`/api/auth/${auth}`, { method: 'POST', body: JSON.stringify(Object.fromEntries(form)) });
+      onAuth(data.token);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const signInWithGoogle = async (credential) => {
+    setError('');
+    setBusy(true);
+    try {
+      const data = await api('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) });
       onAuth(data.token);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -247,7 +256,7 @@ export function Landing({ onAuth }) {
         </div>
       </footer>
 
-      {auth && <AuthScreen mode={auth} error={error} busy={busy} onClose={() => { setAuth(null); setError(''); }} onSwitch={(nextMode) => { setError(''); setAuth(nextMode); }} onSubmit={submit} />}
+      {auth && <AuthScreen mode={auth} error={error} busy={busy} onClose={() => { setAuth(null); setError(''); }} onSwitch={(nextMode) => { setError(''); setAuth(nextMode); }} onSubmit={submit} onGoogle={signInWithGoogle} onError={setError} />}
     </div>
   );
 }
@@ -286,7 +295,52 @@ function CostCalculator({ onStart }) {
   );
 }
 
-export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit }) {
+/* Sign in with Google (Google Identity Services). The client id comes from the server at runtime, so the button only
+   appears once GOOGLE_CLIENT_ID is set, and changing it needs no rebuild. */
+let googleScript;
+const loadGoogleScript = () => {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  googleScript ||= new Promise((resolve, reject) => {
+    const tag = document.createElement('script');
+    tag.src = 'https://accounts.google.com/gsi/client';
+    tag.async = true;
+    tag.onload = () => resolve();
+    tag.onerror = () => { googleScript = null; reject(new Error('Google sign-in could not load. Check your connection and try again.')); };
+    document.head.appendChild(tag);
+  });
+  return googleScript;
+};
+let googleConfig;
+const loadGoogleClientId = () => (googleConfig ||= api('/api/config', { silent: true }).then((data) => data.googleClientId || '').catch(() => { googleConfig = null; return ''; }));
+
+function GoogleSignInButton({ mode, onCredential, onError }) {
+  const slot = useRef(null);
+  const handlers = useRef({ onCredential, onError });
+  handlers.current = { onCredential, onError };
+  const [clientId, setClientId] = useState(null);
+  useEffect(() => { let live = true; loadGoogleClientId().then((id) => { if (live) setClientId(id); }); return () => { live = false; }; }, []);
+  useEffect(() => {
+    if (!clientId || !slot.current) return undefined;
+    let live = true;
+    loadGoogleScript().then(() => {
+      if (!live || !slot.current) return;
+      window.google.accounts.id.initialize({ client_id: clientId, callback: (response) => handlers.current.onCredential(response.credential), ux_mode: 'popup', context: mode === 'signup' ? 'signup' : 'signin' });
+      slot.current.replaceChildren();
+      const dark = document.documentElement.dataset.theme === 'dark';
+      window.google.accounts.id.renderButton(slot.current, { type: 'standard', theme: dark ? 'filled_black' : 'outline', size: 'large', shape: 'rectangular', text: mode === 'signup' ? 'signup_with' : 'signin_with', logo_alignment: 'center', width: Math.min(400, Math.max(200, Math.round(slot.current.getBoundingClientRect().width))) });
+    }).catch((error) => handlers.current.onError(error.message));
+    return () => { live = false; };
+  }, [clientId, mode]);
+  if (!clientId) return null;
+  return (
+    <>
+      <div className="google-signin" ref={slot} />
+      <div className="auth-divider" role="separator"><span>or use your email</span></div>
+    </>
+  );
+}
+
+export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit, onGoogle, onError }) {
   const [showPassword, setShowPassword] = useState(false);
   const signup = mode === 'signup';
   const trapRef = useFocusTrap(true);
@@ -305,6 +359,7 @@ export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit }) {
         <div className="auth-body">
           <h1 id="auth-title">{signup ? 'Create your reach account' : 'Welcome back'}</h1>
           <p className="auth-subtitle">{signup ? 'Start sending better SMS in a few minutes. No card needed.' : 'Sign in to manage your contacts and campaigns.'}</p>
+          <GoogleSignInButton mode={mode} onCredential={onGoogle} onError={onError} />
           <form onSubmit={onSubmit} className="form-stack" key={mode}>
             {signup && <label className="field"><span>Your name</span><input name="name" autoComplete="name" placeholder="Jordan Mensah" required autoFocus /></label>}
             <label className="field"><span>Email address</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" required autoFocus={!signup} /></label>
