@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Menu, MessageSquare, Send, ShieldCheck, Users, WalletCards, X } from 'lucide-react';
-import { api, formatGhs, formatNumber, PRICE_PER_CREDIT } from './lib/api.js';
+import { api, formatGhs, formatNumber, PRICE_PER_CREDIT, SUPPORT_EMAIL, SUPPORT_PHONES } from './lib/api.js';
 import { Brand, ReachMark, ThemeToggle, useFocusTrap } from './components/ui.jsx';
 import { ColdEmailCrowdHero } from '@/components/ui/cold-email-crowd-hero';
 
@@ -13,10 +13,11 @@ const FEATURED_PLANS = [
 ];
 const FAQS = [
   ['How do credits work?', 'One credit covers up to 120 characters for one recipient. A longer message uses one more credit for every additional 120-character segment.'],
-  ['What does one SMS cost?', 'Every bundle is priced at GHS 0.03 per credit. There are no monthly fees, setup fees or contracts.'],
+  ['What does one SMS cost?', 'Every bundle is priced at GHS 0.04 per credit. There are no monthly fees, setup fees or contracts.'],
   ['Do credits expire?', 'No. Credits land in your workspace wallet as soon as payment is confirmed and stay there until you send.'],
   ['Can I import a contact list?', 'Yes. Import a CSV from the Contacts page, paste numbers straight into a campaign, or pick saved contacts one by one.'],
   ['What is a sender ID?', 'The name recipients see instead of a phone number, up to 11 characters. Submit one from your workspace; approval usually takes 1–3 business days.'],
+  ['How do I get help?', `Email ${SUPPORT_EMAIL} or call ${SUPPORT_PHONES.map((phone) => phone.label).join(' or ')}. We reply as quickly as we can.`],
   ['Can I schedule a campaign?', 'Yes. Choose “Schedule” when you compose a message and pick a date and time. Credits are reserved when you queue it.'],
 ];
 
@@ -101,7 +102,7 @@ export function Landing({ onAuth }) {
           titleStart="Reach thousands"
           titleMid="of customers with just"
           titleEnd="one click."
-          lead="Send promotions, campaigns and business announcements to your whole customer list at once. Import contacts, pay GHS 0.03 per SMS, and send from your own sender name."
+          lead="Send promotions, campaigns and business announcements to your whole customer list at once. Import contacts, pay GHS 0.04 per SMS, and send from your own sender name."
           primaryLabel={<>Start for free <ArrowRight size={17} /></>}
           secondaryLabel="See pricing"
           secondaryHref="#pricing"
@@ -110,7 +111,7 @@ export function Landing({ onAuth }) {
 
         <section className="facts" aria-label="Reach at a glance">
           <div className="container facts-grid">
-            <div><strong>GHS 0.03</strong><span>per SMS segment, on every bundle</span></div>
+            <div><strong>GHS 0.04</strong><span>per SMS segment, on every bundle</span></div>
             <div><strong>120</strong><span>characters per credit</span></div>
             <div><strong>No</strong><span>monthly fees or contracts</span></div>
             <div><strong>11</strong><span>characters for your own sender ID</span></div>
@@ -164,7 +165,7 @@ export function Landing({ onAuth }) {
 
         <section className="section section-tint" id="pricing">
           <div className="container">
-            <SectionHeading title="Simple credit pricing." text="One recipient uses one credit. Buy once, use when you are ready, and pay GHS 0.03 per SMS on every bundle." />
+            <SectionHeading title="Simple credit pricing." text="One recipient uses one credit. Buy once, use when you are ready, and pay GHS 0.04 per SMS on every bundle." />
             <div className="pricing-grid">
               {FEATURED_PLANS.map((plan) => (
                 <article key={plan.name} className={plan.featured ? 'price-card is-featured' : 'price-card'}>
@@ -249,10 +250,15 @@ export function Landing({ onAuth }) {
             <button onClick={() => openAuth('signin')}>Sign in</button>
             <button onClick={() => openAuth('signup')}>Create account</button>
           </div>
+          <address className="footer-col">
+            <h2>Support</h2>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL.split('@')[0]}@<wbr />{SUPPORT_EMAIL.split('@')[1]}</a>
+            {SUPPORT_PHONES.map((phone) => <a key={phone.tel} href={`tel:${phone.tel}`}>{phone.label}</a>)}
+          </address>
         </div>
         <div className="container footer-bottom">
           <span>© {new Date().getFullYear()} Reach. All rights reserved.</span>
-          <span>SMS credits priced at GHS 0.03 per recipient.</span>
+          <span>SMS credits priced at GHS 0.04 per recipient.</span>
         </div>
       </footer>
 
@@ -378,7 +384,7 @@ export function AuthScreen({ mode, error, busy, onClose, onSwitch, onSubmit, onG
       </div>
       <aside className="auth-showcase" aria-hidden="true">
         <div className="auth-showcase-inner">
-          <p className="auth-quote">One credit. One recipient. <span>GHS 0.03.</span></p>
+          <p className="auth-quote">One credit. One recipient. <span>GHS 0.04.</span></p>
           <ul className="check-list">
             <li><Check size={16} />Import contacts from CSV in seconds</li>
             <li><Check size={16} />Send from your own approved sender ID</li>

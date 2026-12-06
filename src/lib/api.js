@@ -30,7 +30,9 @@ export const api = (path, options = {}) => {
 
 /** Credits are charged per 120-character segment, matching the server. */
 export const SEGMENT_LENGTH = 120;
-export const PRICE_PER_CREDIT = 0.03;
+export const PRICE_PER_CREDIT = 0.04;
+export const SUPPORT_EMAIL = 'support.togethere@gmail.com';
+export const SUPPORT_PHONES = [{ label: '054 711 7711', tel: '+233547117711' }, { label: '050 964 6718', tel: '+233509646718' }];
 export const segmentsFor = (message) => Math.max(1, Math.ceil(String(message || '').length / SEGMENT_LENGTH));
 export const formatGhs = (value) => `GHS ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const formatNumber = (value) => Number(value || 0).toLocaleString();

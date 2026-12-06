@@ -30,7 +30,8 @@ const googleClient = googleClientId ? new OAuth2Client(googleClientId) : null;
 const query = (text, values = []) => pool.query(text, values);
 const now = () => new Date().toISOString();
 const smsSegments = (message) => Math.max(1, Math.ceil(String(message || '').length / 120));
-const plans = [['starter','Starter',100,3],['growth','Growth',500,15],['scale','Scale',1000,30],['launch','Launch',2500,75],['momentum','Momentum',5000,150],['pro','Pro',10000,300],['business','Business',25000,750],['plus','Plus',50000,1500],['enterprise','Enterprise',100000,3000],['volume','Volume',250000,7500],['scale-up','Scale up',500000,15000],['maximum','Maximum',1000000,30000]];
+// Bundle prices are credits × GHS 0.04 (PRICE_PER_CREDIT in src/lib/api.js). They're upserted on every start.
+const plans = [['starter','Starter',100,4],['growth','Growth',500,20],['scale','Scale',1000,40],['launch','Launch',2500,100],['momentum','Momentum',5000,200],['pro','Pro',10000,400],['business','Business',25000,1000],['plus','Plus',50000,2000],['enterprise','Enterprise',100000,4000],['volume','Volume',250000,10000],['scale-up','Scale up',500000,20000],['maximum','Maximum',1000000,40000]];
 // Every migration is idempotent and runs in order on each start, so a fresh database is set up and an existing one is
 // brought up to date without touching its data.
 const initializeDatabase = async () => { const dir = join(root,'server','migrations'); const files = (await readdir(dir)).filter((name) => name.endsWith('.sql')).sort(); for (const file of files) await query(await readFile(join(dir,file),'utf8')); for (const plan of plans) await query('INSERT INTO plans (id,name,credits,price_ghs) VALUES ($1,$2,$3,$4) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,credits=EXCLUDED.credits,price_ghs=EXCLUDED.price_ghs',plan); };

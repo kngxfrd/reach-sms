@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, BadgeCheck, Bell, CalendarClock, Check, CheckCircle2, ChevronRight, Circle, FileText, LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Send, ShieldCheck, Trash2, Upload, Users, WalletCards, X, XCircle } from 'lucide-react';
-import { api, FAILED_STATUSES, formatGhs, formatNumber, isApprovedSender, PRICE_PER_CREDIT } from './lib/api.js';
+import { api, FAILED_STATUSES, formatGhs, formatNumber, isApprovedSender, PRICE_PER_CREDIT, SUPPORT_EMAIL, SUPPORT_PHONES } from './lib/api.js';
 import { Avatar, Brand, EmptyState, StatusPill, ThemeToggle, Toast, useConfirm, useDismiss, useFocusTrap } from './components/ui.jsx';
 import { CampaignComposer, ContactForm, SenderForm } from './flows.jsx';
 
@@ -189,6 +189,7 @@ export function Dashboard({ token, onSignOut }) {
           <span className="sidebar-wallet-sub">≈ {formatGhs(wallet.credits * PRICE_PER_CREDIT)} of sending</span>
           <button className="btn btn-secondary btn-sm btn-block" onClick={() => selectPage('Usage & billing')}><Plus size={15} /> Buy credits</button>
         </div>
+        <a className="sidebar-help" href={`mailto:${SUPPORT_EMAIL}`}>Help &amp; support</a>
         <div className="sidebar-account">
           <Avatar name={user?.name || 'W'} size={36} />
           <div><strong>{user?.name || 'Workspace'}</strong><span>{user?.email || ''}</span></div>
@@ -596,8 +597,9 @@ function BillingPage({ plans, wallet, campaigns, onBuy, buyingPlan }) {
           <p>1 credit sends 1 SMS segment (up to 120 characters) to 1 recipient.</p>
         </section>
         <div className="mini-stat"><span>Credits used</span><strong>{formatNumber(used)}</strong><small>Across all campaigns</small></div>
-        <div className="mini-stat"><span>SMS rate</span><strong>GHS 0.03</strong><small>Per credit, on every bundle</small></div>
+        <div className="mini-stat"><span>SMS rate</span><strong>GHS 0.04</strong><small>Per credit, on every bundle</small></div>
       </div>
+      <p className="support-note">Questions about a payment or your credits? Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> or call {SUPPORT_PHONES.map((phone, index) => <span key={phone.tel}>{index ? ' or ' : ''}<a href={`tel:${phone.tel}`}>{phone.label}</a></span>)}.</p>
       <div className="section-row"><div><h2>Choose a credit bundle</h2><p>Credits never expire and are ready to use the moment payment is confirmed.</p></div></div>
       <div className="plan-grid">
         {plans.map((plan, index) => (
