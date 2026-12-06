@@ -315,8 +315,8 @@ function SkeletonRows({ rows = 6 }) {
   );
 }
 
-function SkeletonToolbar({ select = true }) {
-  return <div className="toolbar"><span className="skeleton sk-search" />{select && <Sk w={160} h={38} r="var(--r-sm)" />}</div>;
+function SkeletonToolbar({ search = true, select = true }) {
+  return <div className="toolbar">{search && <span className="skeleton sk-search" />}{select && <Sk w={160} h={38} r="var(--r-sm)" />}</div>;
 }
 
 function PageSkeleton({ page }) {
@@ -349,7 +349,7 @@ function PageSkeleton({ page }) {
     body = (
       <>
         <SkeletonHeader />
-        {page === 'Messages' && <SkeletonToolbar />}
+        {page === 'Messages' && <SkeletonToolbar search={false} />}
         {page === 'Senders' && <div className="callout"><Sk w={36} h={36} r="10px" /><div className="sk-stack sk-grow"><Sk w={170} h={15} /><Sk h={12} /><Sk w="60%" h={12} /></div></div>}
         <section className="panel"><SkeletonRows rows={page === 'Senders' ? 3 : 7} /></section>
       </>
@@ -382,9 +382,7 @@ function HomePage({ firstName, campaigns, contacts, senders, wallet, onCompose, 
   const completed = steps.filter((step) => step.done).length;
   return (
     <>
-      <PageHeader title={firstName ? `${greeting()}, ${firstName}` : 'Dashboard'} text="Here is what is happening with your messages.">
-        <button className="btn btn-primary" onClick={onCompose}><Send size={16} /> Send a message</button>
-      </PageHeader>
+      <PageHeader title={firstName ? `${greeting()}, ${firstName}` : 'Dashboard'} text="Here is what is happening with your messages." />
       <div className="stat-grid">
         <Stat icon={Send} label="Total sent" value={formatNumber(totalSent)} detail={`Across ${campaigns.length} campaign${campaigns.length === 1 ? '' : 's'}`} />
         <Stat icon={CheckCircle2} tone="success" label="Delivered" value={formatNumber(delivered)} detail={`${pct(delivered)} delivery rate`} />
@@ -397,7 +395,7 @@ function HomePage({ firstName, campaigns, contacts, senders, wallet, onCompose, 
             <div><h2>Recent campaigns</h2><p>Your latest SMS activity.</p></div>
             {campaigns.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => onGo('Campaigns')}>View all <ArrowUpRight size={15} /></button>}
           </div>
-          {campaigns.length ? <CampaignTable campaigns={campaigns.slice(0, 6)} /> : <EmptyState icon={MessageSquare} title="No campaigns yet" text="Send your first SMS campaign to start seeing delivery activity here." action="Send your first message" actionIcon={Send} onClick={onCompose} />}
+          {campaigns.length ? <CampaignTable campaigns={campaigns.slice(0, 6)} /> : <EmptyState icon={MessageSquare} title="No campaigns yet" text="Send your first SMS campaign to start seeing delivery activity here." action="Send your first campaign" actionIcon={Send} onClick={onCompose} />}
         </section>
         <div className="home-side">
           {completed < steps.length && (
@@ -456,19 +454,17 @@ function CampaignsPage({ campaigns, onCreate }) {
 }
 
 function MessagesPage({ campaigns, onSend }) {
-  const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const statuses = useMemo(() => [...new Set(campaigns.map((item) => item.status).filter(Boolean))], [campaigns]);
-  const filtered = campaigns.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()) && (status === 'all' || item.status === status));
+  const filtered = campaigns.filter((item) => status === 'all' || item.status === status);
   return (
     <>
       <PageHeader title="Messages" text="Your SMS history and delivery status."><button className="btn btn-primary" onClick={onSend}><Send size={16} /> Send message</button></PageHeader>
       <div className="toolbar">
-        <label className="search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search messages" aria-label="Search messages" />{query && <button className="icon-btn icon-btn-sm" onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}</label>
         <select className="select" value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter by status"><option value="all">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select>
       </div>
       <section className="panel">
-        {filtered.length ? <CampaignTable campaigns={filtered} /> : campaigns.length ? <EmptyState icon={Search} title="No matching messages" text="Try a different search or status filter." /> : <EmptyState icon={MessageSquare} title="No messages yet" text="Every SMS you send will appear here with its delivery status." action="Send a message" actionIcon={Send} onClick={onSend} />}
+        {filtered.length ? <CampaignTable campaigns={filtered} /> : campaigns.length ? <EmptyState icon={Search} title="No matching messages" text="No messages have this status yet. Try another one." /> : <EmptyState icon={MessageSquare} title="No messages yet" text="Every SMS you send will appear here with its delivery status." action="Send a message" actionIcon={Send} onClick={onSend} />}
       </section>
     </>
   );
@@ -546,12 +542,10 @@ function ContactsPage({ contacts, onAdd, onImport, onEdit, onDelete }) {
         <label className="btn btn-secondary file-btn"><Upload size={16} /> Import CSV<input type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) onImport(file); event.target.value = ''; }} /></label>
         <button className="btn btn-primary" onClick={onAdd}><Plus size={16} /> Add contact</button>
       </PageHeader>
-      {contacts.length > 0 && (
-        <div className="toolbar">
+      <div className="toolbar">
           <label className="search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or phone" aria-label="Search contacts" />{search && <button className="icon-btn icon-btn-sm" onClick={() => setSearch('')} aria-label="Clear search"><X size={14} /></button>}</label>
           <div className="toolbar-meta"><span><strong>{formatNumber(contacts.length)}</strong> total</span><span><strong>{formatNumber(optedIn)}</strong> opted in</span></div>
         </div>
-      )}
       {filtered.length ? (
         <div className="contact-grid">{filtered.map((contact) => <ContactCard key={contact.id} contact={contact} onEdit={onEdit} onDelete={onDelete} />)}</div>
       ) : (
