@@ -7,9 +7,9 @@ import { ColdEmailCrowdHero } from '@/components/ui/cold-email-crowd-hero';
 /* Bundles mirror the plans seeded by the server. */
 const BUNDLES = [100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 const FEATURED_PLANS = [
-  { name: 'Starter', credits: 100, price: 3, text: 'A quick update to a small customer list.', cta: 'Start with Starter' },
-  { name: 'Growth', credits: 500, price: 15, text: 'Regular campaigns for a growing team.', cta: 'Choose Growth', featured: true },
-  { name: 'Scale', credits: 1000, price: 30, text: 'Launches, flash sales and larger audiences.', cta: 'Choose Scale' },
+  { name: 'Starter', credits: 100, text: 'A quick update to a small customer list.', cta: 'Start with Starter' },
+  { name: 'Growth', credits: 500, text: 'Regular campaigns for a growing team.', cta: 'Choose Growth', featured: true },
+  { name: 'Scale', credits: 1000, text: 'Launches, flash sales and larger audiences.', cta: 'Choose Scale' },
 ];
 const FAQS = [
   ['How do credits work?', 'One credit covers up to 120 characters for one recipient. A longer message uses one more credit for every additional 120-character segment.'],
@@ -152,13 +152,13 @@ export function Landing({ onAuth }) {
                 <div className="composer-mock" aria-hidden="true">
                   <div className="composer-mock-head"><span>To: 2,400 contacts</span><span className="pill pill-success"><i />AdjoaStyles</span></div>
                   <p>WEEKEND SALE: 20% off all shoes at Adjoa Styles, Osu. Show this SMS at checkout.</p>
-                  <div className="composer-mock-foot"><span>80 / 120 characters</span><strong>2,400 credits · GHS 72.00</strong></div>
+                  <div className="composer-mock-foot"><span>80 / 120 characters</span><strong>2,400 credits · {formatGhs(2400 * PRICE_PER_CREDIT)}</strong></div>
                 </div>
               </article>
               <article className="feature"><span className="step-icon"><BadgeCheck size={20} /></span><h3>Your brand as the sender</h3><p>Register a sender ID and stay recognisable the moment a message lands.</p></article>
               <article className="feature"><span className="step-icon"><Users size={20} /></span><h3>Contacts with consent built in</h3><p>Every contact carries an opt-in status, so campaigns go only to people who said yes.</p></article>
               <article className="feature"><span className="step-icon"><Send size={20} /></span><h3>Status you can act on</h3><p>See what was queued, scheduled, delivered or needs attention, right from your dashboard.</p></article>
-              <article className="feature"><span className="step-icon"><WalletCards size={20} /></span><h3>Pay as you send</h3><p>Top up from GHS 3. Credits are added to your wallet the moment Paystack confirms payment.</p></article>
+              <article className="feature"><span className="step-icon"><WalletCards size={20} /></span><h3>Pay as you send</h3><p>Top up from {formatGhs(BUNDLES[0] * PRICE_PER_CREDIT)}. Credits are added to your wallet the moment Paystack confirms payment.</p></article>
             </div>
           </div>
         </section>
@@ -171,7 +171,7 @@ export function Landing({ onAuth }) {
                 <article key={plan.name} className={plan.featured ? 'price-card is-featured' : 'price-card'}>
                   {plan.featured && <span className="price-badge">Most popular</span>}
                   <h3>{plan.name}</h3>
-                  <p className="price-amount"><span>GHS</span>{plan.price}</p>
+                  <p className="price-amount"><span>GHS</span>{formatNumber(Math.round(plan.credits * PRICE_PER_CREDIT * 100) / 100)}</p>
                   <p className="price-credits"><strong>{formatNumber(plan.credits)}</strong> SMS credits</p>
                   <p className="price-text">{plan.text}</p>
                   <ul className="check-list compact">

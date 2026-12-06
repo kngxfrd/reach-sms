@@ -376,7 +376,7 @@ function HomePage({ firstName, campaigns, contacts, senders, wallet, onCompose, 
   const steps = [
     { done: senders.some(isApprovedSender), pending: senders.length > 0, title: 'Register a sender ID', text: senders.length && !senders.some(isApprovedSender) ? 'Submitted and awaiting approval.' : 'The name your customers will see.', action: 'Register', onClick: onRegisterSender },
     { done: contacts.length > 0, title: 'Add your contacts', text: 'Add one by hand or import a CSV.', action: 'Add contact', onClick: onAddContact },
-    { done: wallet.credits > 0 || campaigns.length > 0, title: 'Buy SMS credits', text: 'Bundles from GHS 3. Credits never expire.', action: 'Buy credits', onClick: () => onGo('Usage & billing') },
+    { done: wallet.credits > 0 || campaigns.length > 0, title: 'Buy SMS credits', text: `Bundles from ${formatGhs(100 * PRICE_PER_CREDIT)}. Credits never expire.`, action: 'Buy credits', onClick: () => onGo('Usage & billing') },
     { done: campaigns.length > 0, title: 'Send your first campaign', text: 'Send now or schedule for later.', action: 'Compose', onClick: onCompose },
   ];
   const completed = steps.filter((step) => step.done).length;
