@@ -171,7 +171,7 @@ button:disabled { cursor: not-allowed; }
 /* ---------- Loading bar ---------- */
 .loading-bar { position: fixed; z-index: 9999; inset: 0 0 auto; height: 3px; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
 .loading-bar.is-visible { opacity: 1; transition-duration: .1s; }
-.loading-bar > span { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent), 0 0 4px var(--accent); transform: scaleX(0); transform-origin: left center; transition: transform .22s ease-out; will-change: transform; }
+.loading-bar > span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left center; transition: transform .22s ease-out; will-change: transform; }
 
 /* ---------- Brand ---------- */
 .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
