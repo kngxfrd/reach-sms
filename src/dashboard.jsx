@@ -326,9 +326,9 @@ function PageSkeleton({ page }) {
       <>
         <SkeletonHeader />
         <div className="stat-grid">{repeat(4, (i) => <div className="stat" key={i}><div className="stat-top"><Sk w={80} h={13} /><Sk w={28} h={28} r="8px" /></div><Sk w="55%" h={26} /><Sk w="70%" h={11} /></div>)}</div>
-        <div className="home-grid">
-          <section className="panel"><div className="panel-head"><div className="sk-stack"><Sk w={150} h={15} /><Sk w={190} h={12} /></div></div><SkeletonRows /></section>
+        <div className="home-grid has-setup">
           <section className="panel sk-stack sk-gap-lg"><Sk w={110} h={15} /><Sk h={5} r="5px" />{repeat(4, (i) => <div className="sk-row sk-row-plain" key={i}><Sk w={22} h={22} circle /><div className="sk-stack sk-grow"><Sk w="70%" h={13} /><Sk w="90%" h={11} /></div></div>)}</section>
+          <section className="panel"><div className="panel-head"><div className="sk-stack"><Sk w={150} h={15} /><Sk w={190} h={12} /></div></div><SkeletonRows /></section>
         </div>
       </>
     );
@@ -349,7 +349,6 @@ function PageSkeleton({ page }) {
     body = (
       <>
         <SkeletonHeader />
-        {page === 'Messages' && <SkeletonToolbar search={false} />}
         {page === 'Senders' && <div className="callout"><Sk w={36} h={36} r="10px" /><div className="sk-stack sk-grow"><Sk w={170} h={15} /><Sk h={12} /><Sk w="60%" h={12} /></div></div>}
         <section className="panel"><SkeletonRows rows={page === 'Senders' ? 3 : 7} /></section>
       </>
@@ -389,7 +388,24 @@ function HomePage({ firstName, campaigns, contacts, senders, wallet, onCompose, 
         <Stat icon={XCircle} tone="danger" label="Failed" value={formatNumber(failed)} detail={`${pct(failed)} failure rate`} />
         <Stat icon={Users} tone="gold" label="Contacts" value={formatNumber(contacts.length)} detail={`${formatNumber(optedIn)} opted in`} />
       </div>
-      <div className="home-grid">
+      <div className={completed < steps.length ? 'home-grid has-setup' : 'home-grid'}>
+        {completed < steps.length && (
+          <div className="home-side">
+              <section className="panel onboarding">
+                <div className="panel-head"><div><h2>Get set up</h2><p>{completed} of {steps.length} complete</p></div></div>
+                <div className="progress" aria-hidden="true"><span style={{ width: `${(completed / steps.length) * 100}%` }} /></div>
+                <ol className="onboarding-list">
+                  {steps.map((step) => (
+                    <li key={step.title} className={step.done ? 'is-done' : step.pending ? 'is-pending' : ''}>
+                      <span className="onboarding-check">{step.done ? <Check size={14} /> : step.pending ? <CalendarClock size={14} /> : <Circle size={14} />}</span>
+                      <div><strong>{step.title}</strong><span>{step.text}</span></div>
+                      {!step.done && !step.pending && <button className="btn btn-secondary btn-xs" onClick={step.onClick}>{step.action}</button>}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+          </div>
+        )}
         <section className="panel">
           <div className="panel-head">
             <div><h2>Recent campaigns</h2><p>Your latest SMS activity.</p></div>
@@ -397,23 +413,6 @@ function HomePage({ firstName, campaigns, contacts, senders, wallet, onCompose, 
           </div>
           {campaigns.length ? <CampaignTable campaigns={campaigns.slice(0, 6)} /> : <EmptyState icon={MessageSquare} title="No campaigns yet" text="Send your first SMS campaign to start seeing delivery activity here." action="Send your first campaign" actionIcon={Send} onClick={onCompose} />}
         </section>
-        <div className="home-side">
-          {completed < steps.length && (
-            <section className="panel onboarding">
-              <div className="panel-head"><div><h2>Get set up</h2><p>{completed} of {steps.length} complete</p></div></div>
-              <div className="progress" aria-hidden="true"><span style={{ width: `${(completed / steps.length) * 100}%` }} /></div>
-              <ol className="onboarding-list">
-                {steps.map((step) => (
-                  <li key={step.title} className={step.done ? 'is-done' : step.pending ? 'is-pending' : ''}>
-                    <span className="onboarding-check">{step.done ? <Check size={14} /> : step.pending ? <CalendarClock size={14} /> : <Circle size={14} />}</span>
-                    <div><strong>{step.title}</strong><span>{step.text}</span></div>
-                    {!step.done && !step.pending && <button className="btn btn-secondary btn-xs" onClick={step.onClick}>{step.action}</button>}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-        </div>
       </div>
     </>
   );
@@ -454,17 +453,11 @@ function CampaignsPage({ campaigns, onCreate }) {
 }
 
 function MessagesPage({ campaigns, onSend }) {
-  const [status, setStatus] = useState('all');
-  const statuses = useMemo(() => [...new Set(campaigns.map((item) => item.status).filter(Boolean))], [campaigns]);
-  const filtered = campaigns.filter((item) => status === 'all' || item.status === status);
   return (
     <>
       <PageHeader title="Messages" text="Your SMS history and delivery status."><button className="btn btn-primary" onClick={onSend}><Send size={16} /> Send message</button></PageHeader>
-      <div className="toolbar">
-        <select className="select" value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter by status"><option value="all">All statuses</option>{statuses.map((value) => <option key={value} value={value}>{value}</option>)}</select>
-      </div>
       <section className="panel">
-        {filtered.length ? <CampaignTable campaigns={filtered} /> : campaigns.length ? <EmptyState icon={Search} title="No matching messages" text="No messages have this status yet. Try another one." /> : <EmptyState icon={MessageSquare} title="No messages yet" text="Every SMS you send will appear here with its delivery status." action="Send a message" actionIcon={Send} onClick={onSend} />}
+        {campaigns.length ? <CampaignTable campaigns={campaigns} /> : <EmptyState icon={MessageSquare} title="No messages yet" text="Every SMS you send will appear here with its delivery status." action="Send a message" actionIcon={Send} onClick={onSend} />}
       </section>
     </>
   );
